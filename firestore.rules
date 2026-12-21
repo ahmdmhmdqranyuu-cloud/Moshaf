@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSession(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.surahNumber is int &&
+             data.surahNumber >= 1 &&
+             data.surahNumber <= 114 &&
+             data.lastAyahNumber is int &&
+             data.lastAyahNumber >= 1 &&
+             data.lastAyahNumber <= 286 &&
+             data.revealedAyahCount is int &&
+             data.revealedAyahCount >= 0 &&
+             data.revealedAyahCount <= 6236 &&
+             data.errorCount is int &&
+             data.errorCount >= 0 &&
+             data.errorCount <= 1000 &&
+             (!('lastRuleFlagged' in data) || (data.lastRuleFlagged is string && data.lastRuleFlagged.size() <= 120)) &&
+             (!('lastFaultyWord' in data) || (data.lastFaultyWord is string && data.lastFaultyWord.size() <= 120)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'surahNumber', 'lastAyahNumber', 'revealedAyahCount', 'errorCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'surahNumber', 'lastAyahNumber', 'revealedAyahCount', 'lastRuleFlagged', 'lastFaultyWord', 'errorCount', 'createdAt', 'updatedAt']) &&
+                       isValidSession(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidSession(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['surahNumber', 'lastAyahNumber', 'revealedAyahCount', 'lastRuleFlagged', 'lastFaultyWord', 'errorCount', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+    }
+  }
+}

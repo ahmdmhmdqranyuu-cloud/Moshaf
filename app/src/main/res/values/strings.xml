@@ -1,0 +1,166 @@
+<resources>
+    <string name="app_name">الشيخ الذكي</string>
+    <string name="app_subtitle">معلم القرآن الكريم وأحكام التجويد</string>
+
+    <!-- Navigation -->
+    <string name="nav_recite">التلاوة</string>
+    <string name="nav_surahs">السور</string>
+    <string name="nav_report">التقرير</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Recitation Screen -->
+    <string name="btn_start_recitation">بدء التلاوة</string>
+    <string name="btn_pause">إيقاف مؤقت</string>
+    <string name="btn_resume">استكمال</string>
+    <string name="btn_stop_report">إنهاء وعرض التقرير</string>
+    <string name="btn_retry_word">إعادة قراءة الكلمة</string>
+    <string name="btn_listen_correct">سماع النطق الصحيح</string>
+    <string name="btn_stop_audio">إيقاف الصوت</string>
+    <string name="btn_dismiss_alert">متابعة التلاوة</string>
+    <string name="btn_analyze_now">تحليل المقطع الآن</string>
+    <string name="btn_pick_surah">اختيار سورة</string>
+    <string name="btn_auto_detect">تعرف تلقائي</string>
+
+    <!-- Status -->
+    <string name="status_idle">جاهز للاستماع إلى تلاوتك</string>
+    <string name="status_listening">جاري الاستماع إلى التلاوة…</string>
+    <string name="status_paused">تم الإيقاف المؤقت</string>
+    <string name="status_analyzing">جاري تدقيق مخارج الحروف وأحكام التجويد…</string>
+    <string name="status_correct">تلاوة متقنة، أحسنت</string>
+    <string name="status_error_detected">تم رصد موضع يحتاج تصحيحاً</string>
+    <string name="status_uncertain">هذا الموضع يحتاج إلى مراجعة شيخ متخصص</string>
+    <string name="status_privacy_note">الخصوصية محفوظة: لا تُخزَّن التسجيلات الصوتية</string>
+
+    <!-- Permissions -->
+    <string name="mic_permission_title">إذن استخدام الميكروفون</string>
+    <string name="mic_permission_desc">يحتاج تطبيق الشيخ الذكي إلى الميكروفون للاستماع إلى تلاوتك لحظة بلحظة ومراجعة أحكام التجويد. لا يتم تخزين تسجيلاتك.</string>
+    <string name="btn_grant_permission">منح إذن الميكروفون</string>
+
+    <!-- Alerts -->
+    <string name="alert_confirmed_error">تنبيه تجويدي مؤكد</string>
+    <string name="alert_needs_sheikh">موضع يحتاج مراجعة بشرية</string>
+    <string name="alert_word_label">الكلمة</string>
+    <string name="alert_letter_label">الحرف أو الحركة</string>
+    <string name="alert_rule_label">حكم التجويد</string>
+    <string name="alert_explanation_label">الملاحظة والتوجيه</string>
+    <string name="alert_correct_pronunciation">النطق الصحيح</string>
+    <string name="alert_uncertain_message">هذا الموضع يحتاج إلى مراجعة شيخ متخصص</string>
+
+    <!-- Surah Browser -->
+    <string name="surahs_title">فهرس سور القرآن الكريم</string>
+    <string name="search_surah_hint">ابحث باسم السورة أو رقمها…</string>
+    <string name="revelation_meccan">مكية</string>
+    <string name="revelation_medinan">مدنية</string>
+    <string name="ayahs_count_fmt">%1$d آية</string>
+    <string name="jump_to_ayah_title">الانتقال إلى آية محددة</string>
+    <string name="ayah_number_hint">رقم الآية (1 - %1$d)</string>
+    <string name="btn_go_to_ayah">بدء من الآية</string>
+    <string name="loading_surah">جاري تحميل النص العثماني الموثوق…</string>
+
+    <!-- Report Screen -->
+    <string name="report_title">تقرير تقييم التلاوة</string>
+    <string name="report_subtitle">تقييم تفصيلي للأداء دون درجات دقة وهمية</string>
+    <string name="report_empty_title">لا يوجد تقرير بعد</string>
+    <string name="report_empty_desc">ابدأ جلسة تلاوة من تبويب «التلاوة» ثم اضغط «إنهاء وعرض التقرير» للحصول على تقييم تفصيلي لأحكام التجويد.</string>
+    <string name="report_correct_words">الكلمات المقروءة بصورة صحيحة</string>
+    <string name="report_harakat_errors">أخطاء الحروف والحركات</string>
+    <string name="report_tajweed_errors">أخطاء أحكام التجويد</string>
+    <string name="report_qalqalah_ghunnah_madd">ملاحظات القلقلة والغنة والمدود</string>
+    <string name="report_needs_sheikh">مواضع تحتاج إلى مراجعة شيخ متخصص</string>
+    <string name="report_dimensions_title">التقييم التفصيلي لكل جانب</string>
+    <string name="btn_save_report">حفظ التقرير محلياً</string>
+    <string name="report_saved_toast">تم حفظ التقرير في سجل جهازك</string>
+    <string name="btn_new_session">جلسة تلاوة جديدة</string>
+
+    <!-- Settings & History -->
+    <string name="settings_title">الإعدادات والخصوصية</string>
+    <string name="settings_qari_title">القارئ المرجعي للنطق الصحيح</string>
+    <string name="settings_alerts_title">التنبيهات الصوتية والبصرية</string>
+    <string name="settings_sound_alert">تنبيه صوتي لطيف عند رصد الخطأ</string>
+    <string name="settings_vibration_alert">اهتزاز خفيف عند التنبيه</string>
+    <string name="settings_privacy_title">الخصوصية وأمان التسجيلات</string>
+    <string name="settings_privacy_body">تُعالج المقاطع الصوتية القصيرة لحظياً فقط لتحليل التلاوة والتجويد، ولا يقوم التطبيق بتخزين صوتك أو تسجيل جلساتك على الجهاز أو السحابة. كما أن حفظ التقارير النصية يتم فقط بموافقتك.</string>
+    <string name="settings_consent_save">السماح بحفظ التقارير النصية محلياً فقط</string>
+    <string name="settings_history_title">سجل التلاوات المحفوظة</string>
+    <string name="settings_clear_history">مسح السجل المحلي</string>
+    <string name="settings_history_empty">لا توجد تقارير محفوظة حالياً</string>
+    <string name="settings_ai_notice_title">حالة محرك التحليل الذكي</string>
+    <string name="settings_ai_notice_body">يعمل التحليل الصوتي للتلاوة وأحكام التجويد عبر Firebase AI Logic (دون الحاجة إلى مفتاح API في التطبيق).</string>
+
+    <!-- Name Entry -->
+    <string name="name_entry_prompt">اكتب اسمك للبدء</string>
+    <string name="name_entry_placeholder">الاسم</string>
+    <string name="name_entry_button">دخول</string>
+    <string name="name_entry_error_empty">يرجى كتابة الاسم للمتابعة</string>
+    <string name="action_change_name">تغيير الاسم</string>
+
+    <!-- Upgraded Live Studio -->
+    <string name="studio_title">إعدادات الجلسة والمعلم</string>
+    <string name="studio_mode_title">نمط التدقيق</string>
+    <string name="studio_focus_surah_title">تحديد السورة</string>
+    <string name="studio_auto_detect">تعرف تلقائي على أي سورة</string>
+    <string name="studio_search_surah">ابحث باسم السورة أو رقمها…</string>
+    <string name="studio_qari_title">القارئ المرجعي</string>
+    <string name="studio_haptic_label">اهتزاز لطيف عند التنبيه</string>
+    <string name="studio_privacy_short">الخصوصية محفوظة: لا تُخزَّن أي تسجيلات صوتية أبداً.</string>
+    <string name="report_tab_live">الجلسة الحالية</string>
+    <string name="report_tab_saved">السجل المحفوظ</string>
+    <string name="report_save_button">حفظ التقرير محلياً</string>
+    <string name="report_saved_done">تم حفظ التقرير بنجاح</string>
+    <string name="report_empty_live">ابدأ التلاوة لتظهر الملاحظات وتقييم أحكام التجويد هنا.</string>
+    <string name="report_ayahs_label">آيات متلوة</string>
+    <string name="report_streak_label">سلسلة إتقان</string>
+    <string name="report_confirmed_label">أخطاء مؤكدة</string>
+    <string name="report_sheikh_label">لمراجعة شيخ</string>
+    <string name="action_open_report">تقرير التلاوة</string>
+    <string name="action_open_studio">إعدادات المعلم</string>
+    <string name="action_listen_qari">استماع للقارئ</string>
+    <string name="action_stop_qari">إيقاف التلاوة</string>
+    <string name="waiting_repeat_hint">أعد الكلمة لإكمال التلاوة</string>
+
+    <!-- Hidden Page, Talqeen & Extended Studio -->
+    <string name="action_pick_surah">اختيار سورة</string>
+    <string name="mode_page_hidden">صفحة مخفية</string>
+    <string name="mode_page_listen">عرض واستماع</string>
+    <string name="talqeen_hint_word">تلميح كلمة</string>
+    <string name="talqeen_listen_next">لقّنني بالصوت</string>
+    <string name="talqeen_reveal_ayah">إظهار الآية</string>
+    <string name="talqeen_play_surah">تشغيل السورة</string>
+    <string name="talqeen_stop_surah">إيقاف التشغيل</string>
+    <string name="talqeen_repeat_loop">تكرار</string>
+    <string name="correct_ayah_label">الآية الصحيحة للتصحيح والتلقين</string>
+    <string name="masked_ayah_label">آية مخفية • اتلُها لتظهر</string>
+    <string name="hinted_ayah_badge">مُساعد</string>
+    <string name="surah_completed_title">ما شاء الله! أتممت السورة</string>
+    <string name="surah_next_button">السورة التالية</string>
+    <string name="studio_font_size_title">حجم الخط القرآني</string>
+    <string name="studio_tajweed_guide_title">دليل أحكام التجويد</string>
+    <string name="studio_quick_surahs_title">سور سريعة</string>
+    <string name="resume_bookmark_label">متابعة من آخر موضع</string>
+    <string name="loading_surah_page">جاري تجهيز صفحة السورة بالرسم العثماني…</string>
+    <string name="live_status_connecting">جاري الاتصال بالمعلم المباشر…</string>
+    <string name="live_status_listening">الميكروفون متصل • ابدأ التلاوة</string>
+    <string name="live_status_sheikh_speaking">الشيخ يوجّهك الآن…</string>
+    <string name="live_status_permission_needed">الميكروفون غير مفعّل • اضغط للتفعيل</string>
+    <string name="live_status_error_wait">أعد الكلمة للمتابعة</string>
+
+    <!-- Dual Mushaf Section -->
+    <string name="tab_live_coach">المعلم الذكي</string>
+    <string name="tab_mushaf">المصحف</string>
+    <string name="mushaf_edition_tajweed">مصحف التجويد</string>
+    <string name="mushaf_edition_uthmani">المصحف العثماني</string>
+    <string name="mushaf_show_labels">إظهار المسميات</string>
+    <string name="mushaf_hide_labels">إخفاء المسميات</string>
+    <string name="mushaf_practice_recite">تسميع مخفي</string>
+    <string name="mushaf_legend_title">دليل ألوان وأحكام مصحف التجويد</string>
+    <string name="mushaf_ayah_rules_title">أحكام التجويد في الآية</string>
+    <string name="mushaf_loading_tajweed">جاري تجهيز مصحف التجويد الملوّن والمشروح…</string>
+    <string name="mushaf_offline_fallback_note">وضع التحليل المحلي (اتصل بالإنترنت لجلب النسخة الموثقة الكاملة)</string>
+    <string name="mushaf_paper_cream">ورق كريمي</string>
+    <string name="mushaf_paper_dark">وضع ليلي</string>
+    <string name="mushaf_copied_ayah">تم نسخ الآية الكريمة</string>
+    <string name="mushaf_no_rules_in_ayah">لا توجد أحكام فرعية ملوّنة ظاهرة في هذه الآية</string>
+    <string name="mushaf_jump_ayah">انتقال إلى آية</string>
+    <string name="mushaf_bookmark_saved">تم حفظ علامة التوقف</string>
+    <string name="mushaf_retry_load">إعادة المحاولة</string>
+</resources>

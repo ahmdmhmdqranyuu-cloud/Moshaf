@@ -1,0 +1,6 @@
+{
+  "name": "الشيخ الذكي",
+  "description": "الشيخ الإلكتروني الذكي – معلم القرآن الكريم بالذكاء الاصطناعي لمتابعة التلاوة وتصحيح أحكام التجويد بالرسم العثماني.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "RecitationSession": {
+      "title": "RecitationSession",
+      "description": "Private cloud-synced Quran recitation session record containing text-only ayah progress and Tajweed error tags (no raw audio stored).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "surahNumber": {
+          "type": "integer",
+          "description": "Last recited Surah number (1-114)."
+        },
+        "lastAyahNumber": {
+          "type": "integer",
+          "description": "Last revealed Ayah number within the Surah."
+        },
+        "revealedAyahCount": {
+          "type": "integer",
+          "description": "Total ayahs revealed in this live session."
+        },
+        "lastRuleFlagged": {
+          "type": "string",
+          "description": "Optional concise Arabic Tajweed rule flagged during the session."
+        },
+        "lastFaultyWord": {
+          "type": "string",
+          "description": "Optional exact Arabic word flagged for correction."
+        },
+        "errorCount": {
+          "type": "integer",
+          "description": "Count of Tajweed or harakah interruptions recorded during the session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (clients must submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last server update timestamp (clients must submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "surahNumber",
+        "lastAyahNumber",
+        "revealedAyahCount",
+        "errorCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/RecitationSession" },
+      "description": "Per-user private recitation progress and Tajweed notes (strictly owner-isolated, zero raw audio)."
+    }
+  }
+}
