@@ -38,6 +38,7 @@ data class MushafUiState(
     val selectedSurahAyahCount: Int = 7,
     val tajweedAyahs: List<ParsedTajweedAyah> = emptyList(),
     val uthmaniAyahs: List<AyahInfo> = emptyList(),
+    val tafsirMuyassar: Map<Int, String> = emptyMap(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val isOfflineFallback: Boolean = false,
@@ -250,6 +251,15 @@ class MushafViewModel(appContext: Context) : ViewModel() {
                         isLoading = false,
                         errorMessage = null
                     )
+                }
+            }
+            if (tajweedList.isNotEmpty() || uthmaniList.isNotEmpty()) {
+                val tafsirMap = repository.getTafsirMuyassarForSurah(targetNum)
+                if (tafsirMap.isNotEmpty()) {
+                    _uiState.update { state ->
+                        if (state.selectedSurahNumber != targetNum) return@update state
+                        state.copy(tafsirMuyassar = tafsirMap)
+                    }
                 }
             }
         }

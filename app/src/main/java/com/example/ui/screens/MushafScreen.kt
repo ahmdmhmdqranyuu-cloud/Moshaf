@@ -61,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,7 +75,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -92,6 +95,7 @@ import com.example.data.tajweed.TajweedFilterGroup
 import com.example.data.tajweed.TajweedRuleType
 import com.example.ui.MushafEdition
 import com.example.ui.MushafUiState
+import com.example.ui.components.TajweedMushafPageCard
 import com.example.ui.components.toArabicIndicDigits
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.AmiriQuranFontFamily
@@ -175,7 +179,7 @@ fun MushafScreen(
 
     // Paginate into real continuous Mushaf pages (صحف / صفحات متصلة)
     val tajweedPages = remember(uiState.tajweedAyahs) {
-        paginateMushafItems(uiState.tajweedAyahs, maxCharsPerPage = 560, maxAyahsPerPage = 12) { it.plainText }
+        paginateMushafItems(uiState.tajweedAyahs, maxCharsPerPage = 420, maxAyahsPerPage = 10) { it.plainText }
     }
     val uthmaniPages = remember(uiState.uthmaniAyahs) {
         paginateMushafItems(uiState.uthmaniAyahs, maxCharsPerPage = 560, maxAyahsPerPage = 12) { it.textUthmani }
@@ -432,7 +436,7 @@ fun MushafScreen(
                             ) {
                                 Icon(Icons.Rounded.Label, contentDescription = null, tint = if (uiState.showInlineLabels) accentGold else inkMuted, modifier = Modifier.size(14.dp))
                                 Text(
-                                    text = if (uiState.showInlineLabels) "هامش الأحكام" else "إظهار الهامش",
+                                    text = if (uiState.showInlineLabels) "الهامش الجانبي" else "إظهار الهامش",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = if (uiState.showInlineLabels) accentGold else inkMuted
                                 )
@@ -517,339 +521,239 @@ fun MushafScreen(
                     }
 
                     else -> {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("mushaf_pages_pager")
-                        ) { pageIdx ->
-                            val isFirstPage = pageIdx == 0
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            HorizontalPager(
+                                state = pagerState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                // Illuminated Double-Bordered Mushaf Page Frame
-                                Box(
+                                    .testTag("mushaf_pages_pager")
+                            ) { pageIdx ->
+                                val isFirstPage = pageIdx == 0
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
-                                        .widthIn(max = 720.dp)
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(pagePaper)
-                                        .border(2.dp, frameOuter, RoundedCornerShape(18.dp))
-                                        .padding(5.dp)
+                                        .fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .border(1.dp, frameInner, RoundedCornerShape(14.dp))
-                                            .padding(horizontal = 16.dp, vertical = 14.dp)
-                                    ) {
-                                        // Top Page Meta Header (Surah | Page No | Revelation)
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text(
-                                                text = if (uiState.selectedSurahRevelation == "Medinan") "مدنية" else "مكية",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = accentGold
-                                            )
-                                            Text(
-                                                text = "صفحة ${(pageIdx + 1).toArabicIndicDigits()} من ${pageCount.toArabicIndicDigits()}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = inkMuted
-                                            )
-                                            Text(
-                                                text = uiState.edition.arabicTitle,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = accentEmerald
-                                            )
-                                        }
-
-                                        // Ornamental Surah Header Banner on Page 1
-                                        if (isFirstPage) {
-                                            Spacer(modifier = Modifier.height(10.dp))
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .background(
-                                                        if (isCream) Color(0xFFF3E4C0) else Color(0x22E0BC63)
-                                                    )
-                                                    .border(1.2.dp, accentGold.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
-                                                    .padding(vertical = 8.dp, horizontal = 12.dp)
-                                            ) {
-                                                Text(
-                                                    text = "سُورَةُ ${uiState.selectedSurahNameArabic}",
-                                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                                        fontFamily = AmiriFontFamily,
-                                                        fontSize = 23.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = accentGold
-                                                )
-                                            }
-
-                                            if (uiState.selectedSurahNumber != 9 && uiState.selectedSurahNumber != 1) {
-                                                Spacer(modifier = Modifier.height(10.dp))
-                                                Text(
-                                                    text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                                        fontFamily = AmiriQuranFontFamily,
-                                                        fontSize = (uiState.fontSizeSp - 2).coerceAtLeast(22).sp
-                                                    ),
-                                                    color = inkPrimary,
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier.fillMaxWidth()
-                                                )
-                                            }
-                                        }
-
-                                        Spacer(modifier = Modifier.height(12.dp))
-
-                                        // Continuous Flowing Mushaf Page Paragraph (NOT individual ayah cards!)
-                                        if (uiState.edition == MushafEdition.TAJWEED) {
-                                            val pageSlice = tajweedPages.getOrNull(pageIdx)
-                                            val playingGlobal = uiState.audioPlayback.playingGlobalAyah
-                                            val pageAnnotated = remember(
-                                                pageSlice,
-                                                isCream,
-                                                uiState.selectedFilter,
-                                                selectedAyahNumber,
-                                                playingGlobal
-                                            ) {
-                                                buildContinuousTajweedPage(
-                                                    ayahs = pageSlice?.items.orEmpty(),
-                                                    isCreamPaper = isCream,
-                                                    filterGroup = uiState.selectedFilter,
-                                                    selectedAyahNumber = selectedAyahNumber,
-                                                    playingGlobalAyah = playingGlobal
-                                                )
-                                            }
-                                            @Suppress("DEPRECATION")
-                                            ClickableText(
-                                                text = pageAnnotated,
-                                                style = MaterialTheme.typography.headlineSmall.copy(
-                                                    fontFamily = AmiriQuranFontFamily,
-                                                    fontSize = uiState.fontSizeSp.sp,
-                                                    lineHeight = (uiState.fontSizeSp * 2.1f).sp,
-                                                    textAlign = TextAlign.Justify
-                                                ),
-                                                onClick = { offset ->
-                                                    val tag = pageAnnotated.getStringAnnotations("AYAH", offset, offset).firstOrNull()
-                                                    val ayahNum = tag?.item?.toIntOrNull() ?: return@ClickableText
-                                                    selectedAyahNumber = ayahNum
-                                                },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("tajweed_mushaf_page_$pageIdx")
-                                            )
-
-                                            if (uiState.isOfflineFallback) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                    text = stringResource(R.string.mushaf_offline_fallback_note),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = accentGold,
-                                                    textAlign = TextAlign.Center
-                                                )
-                                            }
-                                        } else {
-                                            val pageSlice = uthmaniPages.getOrNull(pageIdx)
-                                            val playingGlobal = uiState.audioPlayback.playingGlobalAyah
-                                            val pageAnnotated = remember(
-                                                pageSlice,
-                                                isCream,
-                                                selectedAyahNumber,
-                                                playingGlobal
-                                            ) {
-                                                buildContinuousUthmaniPage(
-                                                    ayahs = pageSlice?.items.orEmpty(),
-                                                    inkPrimary = inkPrimary,
-                                                    accentGold = accentGold,
-                                                    isCreamPaper = isCream,
-                                                    selectedAyahNumber = selectedAyahNumber,
-                                                    playingGlobalAyah = playingGlobal
-                                                )
-                                            }
-                                            @Suppress("DEPRECATION")
-                                            ClickableText(
-                                                text = pageAnnotated,
-                                                style = MaterialTheme.typography.headlineSmall.copy(
-                                                    fontFamily = AmiriQuranFontFamily,
-                                                    fontSize = uiState.fontSizeSp.sp,
-                                                    lineHeight = (uiState.fontSizeSp * 2.1f).sp,
-                                                    textAlign = TextAlign.Justify
-                                                ),
-                                                onClick = { offset ->
-                                                    val tag = pageAnnotated.getStringAnnotations("AYAH", offset, offset).firstOrNull()
-                                                    val ayahNum = tag?.item?.toIntOrNull() ?: return@ClickableText
-                                                    selectedAyahNumber = ayahNum
-                                                },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("uthmani_mushaf_page_$pageIdx")
-                                            )
-                                        }
-
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        // Subtle Page Footer Medallion
+                                    if (uiState.edition == MushafEdition.TAJWEED) {
+                                        val pageSlice = tajweedPages.getOrNull(pageIdx)
+                                        TajweedMushafPageCard(
+                                            surahNumber = uiState.selectedSurahNumber,
+                                            surahNameArabic = uiState.selectedSurahNameArabic,
+                                            surahRevelation = uiState.selectedSurahRevelation,
+                                            pageIndex = pageIdx,
+                                            pageCount = pageCount,
+                                            ayahs = pageSlice?.items.orEmpty(),
+                                            tafsirMuyassar = uiState.tafsirMuyassar,
+                                            isCreamPaper = isCream,
+                                            showMargin = uiState.showInlineLabels,
+                                            filterGroup = uiState.selectedFilter,
+                                            fontSizeSp = uiState.fontSizeSp,
+                                            selectedAyahNumber = selectedAyahNumber,
+                                            playingGlobalAyah = uiState.audioPlayback.playingGlobalAyah,
+                                            isOfflineFallback = uiState.isOfflineFallback,
+                                            onSelectAyah = { ayahNum -> selectedAyahNumber = ayahNum },
+                                            onOpenAyahDetails = onOpenAyahDetails,
+                                            modifier = Modifier.widthIn(max = 760.dp)
+                                        )
+                                    } else {
+                                        // Illuminated Double-Bordered Uthmani Mushaf Page Frame
                                         Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
-                                                .border(0.9.dp, frameOuter.copy(alpha = 0.7f), RoundedCornerShape(50))
-                                                .padding(horizontal = 14.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = (pageIdx + 1).toArabicIndicDigits(),
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = AmiriFontFamily,
-                                                    fontSize = 13.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                ),
-                                                color = accentGold
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Quick Action Strip when user taps any Ayah inside the continuous Mushaf page
-                                val tappedTajweed = if (uiState.edition == MushafEdition.TAJWEED) {
-                                    tajweedPages.getOrNull(pageIdx)?.items?.firstOrNull { it.numberInSurah == selectedAyahNumber }
-                                } else null
-                                val tappedUthmani = if (uiState.edition == MushafEdition.UTHMANI) {
-                                    uthmaniPages.getOrNull(pageIdx)?.items?.firstOrNull { it.numberInSurah == selectedAyahNumber }
-                                } else null
-                                if (tappedTajweed != null || tappedUthmani != null) {
-                                    val ayahNum = tappedTajweed?.numberInSurah ?: tappedUthmani!!.numberInSurah
-                                    val globalNum = tappedTajweed?.globalNumber ?: tappedUthmani!!.globalNumber
-                                    val plainText = tappedTajweed?.plainText ?: tappedUthmani!!.textUthmani
-                                    val isPlayingSel = uiState.audioPlayback.playingGlobalAyah == globalNum &&
-                                        (uiState.audioPlayback.isPlaying || uiState.audioPlayback.isPreparing)
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = cardColor,
-                                        border = BorderStroke(1.dp, accentGold.copy(alpha = 0.72f)),
-                                        modifier = Modifier.widthIn(max = 720.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                                        ) {
-                                            Text(
-                                                text = "آية ${ayahNum.toArabicIndicDigits()}",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                color = accentGold
-                                            )
-                                            if (tappedTajweed != null) {
-                                                FooterActionIcon(Icons.Rounded.Info, "شرح أحكام الآية", accentEmerald) {
-                                                    onOpenAyahDetails(tappedTajweed)
-                                                }
-                                            }
-                                            FooterActionIcon(Icons.Rounded.Bookmark, "حفظ علامة التوقف", accentGold) {
-                                                onSaveBookmark(uiState.selectedSurahNumber, ayahNum)
-                                                Toast.makeText(context, context.getString(R.string.mushaf_bookmark_saved), Toast.LENGTH_SHORT).show()
-                                            }
-                                            FooterActionIcon(Icons.Rounded.ContentCopy, "نسخ الآية", inkMuted) {
-                                                copyAyah(plainText)
-                                            }
-                                            FooterActionIcon(
-                                                icon = if (isPlayingSel) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
-                                                contentDescription = stringResource(R.string.action_listen_qari),
-                                                tint = accentEmerald
-                                            ) {
-                                                onPlayAyah(globalNum)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Authentic Margin Guide BELOW the framed page (هامش أحكام الصفحة: إدغام، قلقلة، إخفاء، إقلاب، غنة، مد...)
-                                if (uiState.edition == MushafEdition.TAJWEED && uiState.showInlineLabels) {
-                                    val pageAyahs = tajweedPages.getOrNull(pageIdx)?.items.orEmpty()
-                                    val groupedRules = remember(pageAyahs, uiState.selectedFilter) {
-                                        pageAyahs
-                                            .flatMap { ayah -> ayah.primaryRuleBadges.map { span -> ayah to span } }
-                                            .filter { (_, span) ->
-                                                uiState.selectedFilter == TajweedFilterGroup.ALL ||
-                                                    span.rule.filterGroup == uiState.selectedFilter
-                                            }
-                                            .groupBy { (_, span) -> span.rule }
-                                    }
-                                    if (groupedRules.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = cardColor,
-                                            border = BorderStroke(1.dp, borderColor),
                                             modifier = Modifier
                                                 .widthIn(max = 720.dp)
                                                 .fillMaxWidth()
+                                                .clip(RoundedCornerShape(18.dp))
+                                                .background(pagePaper)
+                                                .border(2.dp, frameOuter, RoundedCornerShape(18.dp))
+                                                .padding(5.dp)
                                         ) {
                                             Column(
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                modifier = Modifier.padding(12.dp)
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .border(1.dp, frameInner, RoundedCornerShape(14.dp))
+                                                    .padding(horizontal = 16.dp, vertical = 14.dp)
                                             ) {
-                                                Text(
-                                                    text = "هامش أحكام هذه الصفحة (المس أي كلمة للشرح):",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = accentGold
-                                                )
-                                                FlowRow(
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                // Top Page Meta Header (Surah | Page No | Revelation)
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    modifier = Modifier.fillMaxWidth()
                                                 ) {
-                                                    groupedRules.forEach { (rule, entries) ->
-                                                        val pigment = if (isCream) rule.paperColor else rule.darkColor
-                                                        entries.distinctBy { it.second.wordContext }.take(4).forEach { (ayah, span) ->
-                                                            Surface(
-                                                                shape = RoundedCornerShape(50),
-                                                                color = pigment.copy(alpha = if (isCream) 0.11f else 0.18f),
-                                                                border = BorderStroke(0.9.dp, pigment.copy(alpha = 0.5f)),
-                                                                modifier = Modifier
-                                                                    .minimumInteractiveComponentSize()
-                                                                    .clickable { onOpenAyahDetails(ayah) }
-                                                            ) {
-                                                                Row(
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                                                ) {
-                                                                    Box(
-                                                                        modifier = Modifier
-                                                                            .size(6.dp)
-                                                                            .clip(CircleShape)
-                                                                            .background(pigment)
-                                                                    )
-                                                                    Text(
-                                                                        text = "${rule.shortBadge}: ${span.wordContext}",
-                                                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                                            fontWeight = FontWeight.SemiBold,
-                                                                            fontSize = 11.sp
-                                                                        ),
-                                                                        color = pigment
-                                                                    )
-                                                                }
-                                                            }
-                                                        }
+                                                    Text(
+                                                        text = if (uiState.selectedSurahRevelation == "Medinan") "مدنية" else "مكية",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = accentGold
+                                                    )
+                                                    Text(
+                                                        text = "صفحة ${(pageIdx + 1).toArabicIndicDigits()} من ${pageCount.toArabicIndicDigits()}",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = inkMuted
+                                                    )
+                                                    Text(
+                                                        text = uiState.edition.arabicTitle,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = accentEmerald
+                                                    )
+                                                }
+
+                                                // Ornamental Surah Header Banner on Page 1
+                                                if (isFirstPage) {
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    Box(
+                                                        contentAlignment = Alignment.Center,
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(
+                                                                if (isCream) Color(0xFFF3E4C0) else Color(0x22E0BC63)
+                                                            )
+                                                            .border(1.2.dp, accentGold.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
+                                                            .padding(vertical = 8.dp, horizontal = 12.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "سُورَةُ ${uiState.selectedSurahNameArabic}",
+                                                            style = MaterialTheme.typography.headlineSmall.copy(
+                                                                fontFamily = AmiriFontFamily,
+                                                                fontSize = 23.sp,
+                                                                fontWeight = FontWeight.Bold
+                                                            ),
+                                                            color = accentGold
+                                                        )
                                                     }
+
+                                                    if (uiState.selectedSurahNumber != 9 && uiState.selectedSurahNumber != 1) {
+                                                        Spacer(modifier = Modifier.height(10.dp))
+                                                        Text(
+                                                            text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                                                            style = MaterialTheme.typography.headlineSmall.copy(
+                                                                fontFamily = AmiriQuranFontFamily,
+                                                                fontSize = (uiState.fontSizeSp - 2).coerceAtLeast(22).sp
+                                                            ),
+                                                            color = inkPrimary,
+                                                            textAlign = TextAlign.Center,
+                                                            modifier = Modifier.fillMaxWidth()
+                                                        )
+                                                    }
+                                                }
+
+                                                Spacer(modifier = Modifier.height(12.dp))
+
+                                                val pageSlice = uthmaniPages.getOrNull(pageIdx)
+                                                val playingGlobal = uiState.audioPlayback.playingGlobalAyah
+                                                val pageAnnotated = remember(
+                                                    pageSlice,
+                                                    isCream,
+                                                    selectedAyahNumber,
+                                                    playingGlobal
+                                                ) {
+                                                    buildContinuousUthmaniPage(
+                                                        ayahs = pageSlice?.items.orEmpty(),
+                                                        inkPrimary = inkPrimary,
+                                                        accentGold = accentGold,
+                                                        isCreamPaper = isCream,
+                                                        selectedAyahNumber = selectedAyahNumber,
+                                                        playingGlobalAyah = playingGlobal
+                                                    )
+                                                }
+                                                @Suppress("DEPRECATION")
+                                                ClickableText(
+                                                    text = pageAnnotated,
+                                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                                        fontFamily = AmiriQuranFontFamily,
+                                                        fontSize = uiState.fontSizeSp.sp,
+                                                        lineHeight = (uiState.fontSizeSp * 2.1f).sp,
+                                                        textAlign = TextAlign.Justify
+                                                    ),
+                                                    onClick = { offset ->
+                                                        val tag = pageAnnotated.getStringAnnotations("AYAH", offset, offset).firstOrNull()
+                                                        val ayahNum = tag?.item?.toIntOrNull() ?: return@ClickableText
+                                                        selectedAyahNumber = ayahNum
+                                                    },
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("uthmani_mushaf_page_$pageIdx")
+                                                )
+
+                                                Spacer(modifier = Modifier.height(10.dp))
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(50))
+                                                        .border(0.9.dp, frameOuter.copy(alpha = 0.7f), RoundedCornerShape(50))
+                                                        .padding(horizontal = 14.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(
+                                                        text = (pageIdx + 1).toArabicIndicDigits(),
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontFamily = AmiriFontFamily,
+                                                            fontSize = 13.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        ),
+                                                        color = accentGold
+                                                    )
                                                 }
                                             }
                                         }
                                     }
+
+                                    // Quick Action Strip when user taps any word/ayah inside the Mushaf page
+                                    val tappedTajweed = if (uiState.edition == MushafEdition.TAJWEED) {
+                                        tajweedPages.getOrNull(pageIdx)?.items?.firstOrNull { it.numberInSurah == selectedAyahNumber }
+                                    } else null
+                                    val tappedUthmani = if (uiState.edition == MushafEdition.UTHMANI) {
+                                        uthmaniPages.getOrNull(pageIdx)?.items?.firstOrNull { it.numberInSurah == selectedAyahNumber }
+                                    } else null
+                                    if (tappedTajweed != null || tappedUthmani != null) {
+                                        val ayahNum = tappedTajweed?.numberInSurah ?: tappedUthmani!!.numberInSurah
+                                        val globalNum = tappedTajweed?.globalNumber ?: tappedUthmani!!.globalNumber
+                                        val plainText = tappedTajweed?.plainText ?: tappedUthmani!!.textUthmani
+                                        val isPlayingSel = uiState.audioPlayback.playingGlobalAyah == globalNum &&
+                                            (uiState.audioPlayback.isPlaying || uiState.audioPlayback.isPreparing)
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = cardColor,
+                                            border = BorderStroke(1.dp, accentGold.copy(alpha = 0.72f)),
+                                            modifier = Modifier.widthIn(max = 720.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                            ) {
+                                                Text(
+                                                    text = "آية ${ayahNum.toArabicIndicDigits()}",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                    color = accentGold
+                                                )
+                                                if (tappedTajweed != null) {
+                                                    FooterActionIcon(Icons.Rounded.Info, "شرح أحكام الآية", accentEmerald) {
+                                                        onOpenAyahDetails(tappedTajweed)
+                                                    }
+                                                }
+                                                FooterActionIcon(Icons.Rounded.Bookmark, "حفظ علامة التوقف", accentGold) {
+                                                    onSaveBookmark(uiState.selectedSurahNumber, ayahNum)
+                                                    Toast.makeText(context, context.getString(R.string.mushaf_bookmark_saved), Toast.LENGTH_SHORT).show()
+                                                }
+                                                FooterActionIcon(Icons.Rounded.ContentCopy, "نسخ الآية", inkMuted) {
+                                                    copyAyah(plainText)
+                                                }
+                                                FooterActionIcon(
+                                                    icon = if (isPlayingSel) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                                                    contentDescription = stringResource(R.string.action_listen_qari),
+                                                    tint = accentEmerald
+                                                ) {
+                                                    onPlayAyah(globalNum)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
                             }
                         }
                     }
@@ -966,86 +870,6 @@ fun MushafScreen(
             onPlayAyah = { onPlayAyah(ayah.globalNumber) },
             onCopyText = copyAyah
         )
-    }
-}
-
-private fun buildContinuousTajweedPage(
-    ayahs: List<ParsedTajweedAyah>,
-    isCreamPaper: Boolean,
-    filterGroup: TajweedFilterGroup,
-    selectedAyahNumber: Int?,
-    playingGlobalAyah: Int?
-): AnnotatedString = buildAnnotatedString {
-    val baseInk = if (isCreamPaper) Color(0xFF1D241E) else Color(0xFFF6F1E4)
-    val dimmedInk = if (isCreamPaper) Color(0x451D241E) else Color(0x48F6F1E4)
-    val medallionColor = if (isCreamPaper) Color(0xFF9E7418) else Color(0xFFE0BC63)
-    val highlightBg = if (isCreamPaper) Color(0x280E6B48) else Color(0x3347C895)
-    val playingBg = if (isCreamPaper) Color(0x33C9972C) else Color(0x33E0BC63)
-
-    ayahs.forEachIndexed { idx, ayah ->
-        val ayahStart = length
-        val isPlaying = playingGlobalAyah != null && ayah.globalNumber == playingGlobalAyah
-        val isSelected = selectedAyahNumber == ayah.numberInSurah
-        val ayahBg = when {
-            isPlaying -> playingBg
-            isSelected -> highlightBg
-            else -> Color.Transparent
-        }
-
-        append(ayah.plainText)
-        val ayahTextEnd = length
-        addStyle(
-            style = SpanStyle(
-                color = if (filterGroup == TajweedFilterGroup.ALL) baseInk else dimmedInk,
-                background = ayahBg
-            ),
-            start = ayahStart,
-            end = ayahTextEnd
-        )
-
-        for (span in ayah.spans) {
-            val s = (ayahStart + span.start).coerceIn(ayahStart, ayahTextEnd)
-            val e = (ayahStart + span.end).coerceIn(s, ayahTextEnd)
-            if (e <= s) continue
-            val matches = filterGroup == TajweedFilterGroup.ALL || span.rule.filterGroup == filterGroup
-            val pigment = if (isCreamPaper) span.rule.paperColor else span.rule.darkColor
-            addStyle(
-                style = SpanStyle(
-                    color = if (matches) pigment else dimmedInk,
-                    background = when {
-                        filterGroup != TajweedFilterGroup.ALL && matches -> pigment.copy(alpha = if (isCreamPaper) 0.16f else 0.24f)
-                        else -> ayahBg
-                    }
-                ),
-                start = s,
-                end = e
-            )
-        }
-
-        // Inline ornamental Quranic ayah-end medallion (۝١)
-        val markerStart = length
-        append(" \u06DD${ayah.numberInSurah.toArabicIndicDigits()}")
-        addStyle(
-            style = SpanStyle(
-                color = medallionColor,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                background = ayahBg
-            ),
-            start = markerStart,
-            end = length
-        )
-
-        addStringAnnotation(
-            tag = "AYAH",
-            annotation = ayah.numberInSurah.toString(),
-            start = ayahStart,
-            end = length
-        )
-
-        if (idx < ayahs.lastIndex) {
-            append("  ")
-        }
     }
 }
 

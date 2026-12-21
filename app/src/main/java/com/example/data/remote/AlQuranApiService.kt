@@ -60,6 +60,9 @@ interface AlQuranApiService {
     @GET("surah/{surahNumber}/quran-tajweed")
     suspend fun getSurahTajweed(@Path("surahNumber") surahNumber: Int): SurahDetailResponse
 
+    @GET("surah/{surahNumber}/ar.muyassar")
+    suspend fun getSurahMuyassar(@Path("surahNumber") surahNumber: Int): SurahDetailResponse
+
     companion object {
         private const val BASE_URL = "https://api.alquran.cloud/v1/"
 

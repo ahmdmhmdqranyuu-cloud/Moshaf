@@ -256,6 +256,242 @@ data class ParsedTajweedAyah(
             .distinct()
 }
 
+data class TajweedWordLabel(
+    val text: String,
+    val filterGroup: TajweedFilterGroup?,
+    val darkColor: Color,
+    val paperColor: Color,
+    val ruleType: TajweedRuleType? = null
+)
+
+data class TajweedWordSubSpan(
+    val start: Int,
+    val end: Int,
+    val rule: TajweedRuleType
+)
+
+data class TajweedWordToken(
+    val word: String,
+    val ayahNumber: Int,
+    val globalNumber: Int,
+    val subSpans: List<TajweedWordSubSpan>,
+    val labels: List<TajweedWordLabel>,
+    val isAyahEnd: Boolean = false
+)
+
+private val WORD_REGEX = Regex("\\S+")
+private val THROAT_LETTERS = setOf('ء', 'أ', 'إ', 'آ', 'ؤ', 'ئ', 'ه', 'ع', 'ح', 'غ', 'خ')
+private val TAFKHEEM_RAA_MARKS = setOf('\u064E', '\u064B', '\u064F', '\u064C') // fathah, tanween fath, dammah, tanween damm
+private val SUKUN_CHARS = setOf('\u0652', '\u06E1')
+private val KASRAH_CHARS = setOf('\u0650', '\u064D')
+private val ARABIC_LETTER_RANGE = '\u0621'..'\u064A'
+
+private fun isBaseArabicLetter(ch: Char): Boolean = ch in ARABIC_LETTER_RANGE || ch == 'ٱ'
+
+private fun stripTashkeelForWordMatch(word: String): String =
+    word.filter { isBaseArabicLetter(it) }.replace('ٱ', 'ا')
+
+private fun lastVowelBefore(text: String, index: Int): Char? {
+    var i = index - 1
+    while (i >= 0) {
+        val c = text[i]
+        if (c in listOf('\u064E', '\u064B', '\u064F', '\u064C', '\u0650', '\u064D')) return c
+        if (isBaseArabicLetter(c)) return null
+        i--
+    }
+    return null
+}
+
+private fun shortPrintedLabel(rule: TajweedRuleType): String = when (rule) {
+    TajweedRuleType.QALQALAH -> "قلقلة"
+    TajweedRuleType.IDGHAM_WITH_GHUNNAH -> "إدغام بغنة"
+    TajweedRuleType.IDGHAM_WITHOUT_GHUNNAH -> "إدغام بلا غنة"
+    TajweedRuleType.IDGHAM_SHAFAWI -> "إدغام شفوي"
+    TajweedRuleType.IDGHAM_MUTAJANISAYN -> "إدغام"
+    TajweedRuleType.IKHFA -> "إخفاء"
+    TajweedRuleType.IKHFA_SHAFAWI -> "إخفاء شفوي"
+    TajweedRuleType.IQLAB -> "إقلاب"
+    TajweedRuleType.GHUNNAH -> "غنة"
+    TajweedRuleType.MADD_NORMAL -> "مد"
+    TajweedRuleType.MADD_PERMISSIBLE -> "مد ٢-٦"
+    TajweedRuleType.MADD_OBLIGATORY -> "مد ٤-٥"
+    TajweedRuleType.MADD_LAZIM -> "مد ٦"
+    else -> ""
+}
+
+private fun printedPaperColor(rule: TajweedRuleType): Color = when (rule) {
+    TajweedRuleType.QALQALAH -> Color(0xFF0E7467)
+    TajweedRuleType.IDGHAM_WITH_GHUNNAH,
+    TajweedRuleType.IDGHAM_WITHOUT_GHUNNAH,
+    TajweedRuleType.IDGHAM_SHAFAWI,
+    TajweedRuleType.IDGHAM_MUTAJANISAYN -> Color(0xFF8C5327)
+    TajweedRuleType.IKHFA,
+    TajweedRuleType.IKHFA_SHAFAWI -> Color(0xFF285E9B)
+    TajweedRuleType.IQLAB -> Color(0xFF0077A8)
+    TajweedRuleType.GHUNNAH -> Color(0xFF9C2C6E)
+    TajweedRuleType.MADD_NORMAL,
+    TajweedRuleType.MADD_PERMISSIBLE,
+    TajweedRuleType.MADD_OBLIGATORY,
+    TajweedRuleType.MADD_LAZIM -> Color(0xFF1A589E)
+    else -> rule.paperColor
+}
+
+/**
+ * Splits a parsed Tajweed ayah into individual word tokens with:
+ * - exact intra-word Tajweed letter spans
+ * - concise interlinear micro-labels placed directly above the word (printed-Mushaf style)
+ * including تفخيم اللام، تفخيم الراء، إظهار، مد عوض، إدغام، قلقلة، إخفاء، إقلاب، غنة، ومدود.
+ */
+fun ParsedTajweedAyah.toWordTokens(): List<TajweedWordToken> {
+    val matches = WORD_REGEX.findAll(plainText).toList()
+    if (matches.isEmpty()) return emptyList()
+
+    val tokens = mutableListOf<TajweedWordToken>()
+    matches.forEachIndexed { idx, match ->
+        val wStart = match.range.first
+        val wEnd = match.range.last + 1
+        val word = match.value
+        val isLastWord = idx == matches.lastIndex
+        val nextWord = matches.getOrNull(idx + 1)?.value
+
+        val subSpans = mutableListOf<TajweedWordSubSpan>()
+        val labels = mutableListOf<TajweedWordLabel>()
+
+        fun addLabel(label: TajweedWordLabel) {
+            if (labels.none { it.text == label.text }) {
+                labels.add(label)
+            }
+        }
+
+        // 1. Map official Tajweed spans overlapping this word
+        for (span in spans) {
+            val overlapStart = maxOf(wStart, span.start)
+            val overlapEnd = minOf(wEnd, span.end)
+            if (overlapEnd <= overlapStart) continue
+
+            val localStart = overlapStart - wStart
+            val localEnd = overlapEnd - wStart
+            subSpans.add(TajweedWordSubSpan(localStart, localEnd, span.rule))
+
+            if (!span.rule.isSecondaryVisual) {
+                val labelText = shortPrintedLabel(span.rule)
+                if (labelText.isNotEmpty()) {
+                    // For madd iwad (tanween fathah at end of ayah with trailing alef)
+                    val finalLabel = if (isLastWord && span.rule == TajweedRuleType.MADD_NORMAL &&
+                        word.contains('\u064B') && (word.endsWith('ا') || word.endsWith('ى'))
+                    ) {
+                        "مد عوض"
+                    } else {
+                        labelText
+                    }
+                    addLabel(
+                        TajweedWordLabel(
+                            text = finalLabel,
+                            filterGroup = span.rule.filterGroup,
+                            darkColor = span.rule.darkColor,
+                            paperColor = printedPaperColor(span.rule),
+                            ruleType = span.rule
+                        )
+                    )
+                }
+            }
+        }
+
+        // 2. Printed-Mushaf bonus micro-labels (تفخيم اللام، تفخيم الراء، إظهار، مد عوض)
+        val skeleton = stripTashkeelForWordMatch(word)
+        if (labels.size < 2 && (skeleton == "الله" || skeleton == "والله" || skeleton == "بالله" || skeleton == "تالله" || skeleton == "فالله" || skeleton == "لله")) {
+            val prevWord = matches.getOrNull(idx - 1)?.value
+            val prevChar = if (skeleton == "لله" || skeleton == "بالله") '\u0650' else {
+                prevWord?.let { lastVowelBefore(it, it.length) }
+            }
+            val isMuraqqaq = prevChar in KASRAH_CHARS || skeleton == "بالله" || skeleton == "لله"
+            if (!isMuraqqaq) {
+                addLabel(
+                    TajweedWordLabel(
+                        text = "تفخيم اللام",
+                        filterGroup = null,
+                        darkColor = Color(0xFFFF8AA1),
+                        paperColor = Color(0xFFA3324D)
+                    )
+                )
+            }
+        }
+
+        if (labels.size < 2 && isLastWord && word.contains('\u064B') &&
+            (word.endsWith('ا') || word.endsWith('ى') || word.endsWith("\u064Bا"))
+        ) {
+            addLabel(
+                TajweedWordLabel(
+                    text = "مد عوض",
+                    filterGroup = TajweedFilterGroup.MADD,
+                    darkColor = TajweedRuleType.MADD_NORMAL.darkColor,
+                    paperColor = Color(0xFF1A589E),
+                    ruleType = TajweedRuleType.MADD_NORMAL
+                )
+            )
+        }
+
+        // Izhar (noon sakinah or tanween followed by a throat letter)
+        if (labels.size < 2 && nextWord != null) {
+            val nextFirstLetter = nextWord.firstOrNull { isBaseArabicLetter(it) }
+            val endsWithTanween = word.any { it == '\u064B' || it == '\u064C' || it == '\u064D' }
+            val hasNoonSakinahEnd = word.contains("نْ") || word.contains("نۡ") ||
+                (skeleton.endsWith('ن') && !word.takeLast(2).any { it in listOf('\u064E', '\u064F', '\u0650', '\u0651') })
+            if ((endsWithTanween || hasNoonSakinahEnd) && nextFirstLetter != null &&
+                nextFirstLetter in THROAT_LETTERS &&
+                labels.none { it.filterGroup == TajweedFilterGroup.IDGHAM || it.filterGroup == TajweedFilterGroup.IKHFA || it.filterGroup == TajweedFilterGroup.IQLAB }
+            ) {
+                addLabel(
+                    TajweedWordLabel(
+                        text = "إظهار",
+                        filterGroup = null,
+                        darkColor = Color(0xFFB6C7A9),
+                        paperColor = Color(0xFF4F5E48)
+                    )
+                )
+            }
+        }
+
+        // Tafkheem al-Raa (only when space permits so labels stay clean and readable)
+        if (labels.isEmpty()) {
+            val rIdx = word.indexOf('ر')
+            if (rIdx >= 0) {
+                val rTail = word.substring(rIdx + 1).takeWhile { !isBaseArabicLetter(it) }
+                val hasFathahOrDammah = rTail.any { it in TAFKHEEM_RAA_MARKS }
+                val hasSukunAfterThick = rTail.any { it in SUKUN_CHARS } && lastVowelBefore(word, rIdx) in TAFKHEEM_RAA_MARKS
+                if (hasFathahOrDammah || hasSukunAfterThick) {
+                    addLabel(
+                        TajweedWordLabel(
+                            text = "تفخيم الراء",
+                            filterGroup = null,
+                            darkColor = Color(0xFFFF8AA1),
+                            paperColor = Color(0xFFA3324D)
+                        )
+                    )
+                }
+            }
+        }
+
+        // Keep at most 2 concise labels per word so lines align like a printed Mushaf
+        val prioritizedLabels = labels
+            .sortedByDescending { if (it.ruleType != null) 1 else 0 }
+            .take(2)
+
+        tokens.add(
+            TajweedWordToken(
+                word = word,
+                ayahNumber = numberInSurah,
+                globalNumber = globalNumber,
+                subSpans = subSpans,
+                labels = prioritizedLabels,
+                isAyahEnd = isLastWord
+            )
+        )
+    }
+
+    return tokens
+}
+
 object TajweedMarkupParser {
 
     // Official AlQuran Cloud `quran-tajweed` tag format: [code:optNum[text] OR [code[text]

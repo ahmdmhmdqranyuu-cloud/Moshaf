@@ -190,6 +190,24 @@ class QuranRepository(
             }
         }
 
+    private val tafsirCache = mutableMapOf<Int, Map<Int, String>>()
+
+    suspend fun getTafsirMuyassarForSurah(surahNumber: Int): Map<Int, String> =
+        withContext(Dispatchers.IO) {
+            tafsirCache[surahNumber]?.let { return@withContext it }
+            try {
+                val response = apiService.getSurahMuyassar(surahNumber)
+                val map = response.data.ayahs.associate { it.numberInSurah to it.text.trim() }
+                if (map.isNotEmpty()) {
+                    tafsirCache[surahNumber] = map
+                }
+                map
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not fetch ar.muyassar tafsir for Surah $surahNumber", e)
+                emptyMap()
+            }
+        }
+
     suspend fun saveReport(report: RecitationReport): Long = withContext(Dispatchers.IO) {
         val confirmedCount = report.findings.count { it.severity == FindingSeverity.CONFIRMED_ERROR }
         val uncertainCount = report.findings.count { it.severity == FindingSeverity.NEEDS_SHEIKH }
