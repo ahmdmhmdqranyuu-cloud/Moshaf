@@ -93,6 +93,7 @@ import com.example.data.model.AyahInfo
 import com.example.data.model.QariOption
 import com.example.data.model.SurahInfo
 import com.example.data.tajweed.ParsedTajweedAyah
+import com.example.data.tajweed.QuranJuzHelper
 import com.example.data.tajweed.TajweedFilterGroup
 import com.example.data.tajweed.TajweedRuleType
 import com.example.ui.MushafEdition
@@ -168,17 +169,17 @@ fun MushafScreen(
     var selectedAyahNumber by remember(uiState.selectedSurahNumber) { mutableStateOf<Int?>(null) }
 
     val isCream = uiState.isCreamPaper
-    val bgTop = if (isCream) Color(0xFFF6ECDA) else Color(0xFF040E0A)
-    val bgMid = if (isCream) Color(0xFFEEE0C5) else Color(0xFF0B251B)
-    val pagePaper = if (isCream) Color(0xFFFFFCF2) else Color(0xFF0A1D16)
-    val frameOuter = if (isCream) Color(0xFFB58C35) else Color(0x99E0BC63)
-    val frameInner = if (isCream) Color(0xFFD8BE82) else Color(0x44E0BC63)
-    val cardColor = if (isCream) Color(0xFFFFFBF2) else Color(0x1CFFFFFF)
-    val borderColor = if (isCream) Color(0xFFD6C39B) else Color(0x32F2E8D0)
-    val inkPrimary = if (isCream) Color(0xFF1D241E) else Color(0xFFF6F1E4)
-    val inkMuted = if (isCream) Color(0xFF625743) else Color(0xB8F6F1E4)
-    val accentGold = if (isCream) Color(0xFF9E7418) else Color(0xFFE0BC63)
-    val accentEmerald = if (isCream) Color(0xFF0E6B48) else Color(0xFF47C895)
+    val bgTop = if (isCream) Color(0xFFF3E8CE) else Color(0xFF161510)
+    val bgMid = if (isCream) Color(0xFFF3E8CE) else Color(0xFF161510)
+    val pagePaper = if (isCream) Color(0xFFF3E8CE) else Color(0xFF161510)
+    val frameOuter = if (isCream) Color(0xFFD1BFA0) else Color(0xFF3A3528)
+    val frameInner = if (isCream) Color(0xFFD1BFA0) else Color(0xFF3A3528)
+    val cardColor = if (isCream) Color(0xFFEBE0C6) else Color(0xFF222018)
+    val borderColor = if (isCream) Color(0xFFD1BFA0) else Color(0xFF3A3528)
+    val inkPrimary = if (isCream) Color(0xFF1A1610) else Color(0xFFF2EAD8)
+    val inkMuted = if (isCream) Color(0xFF6B5D47) else Color(0xFFB5A78C)
+    val accentGold = if (isCream) Color(0xFF8C6418) else Color(0xFFE0BC63)
+    val accentEmerald = if (isCream) Color(0xFF0F4FA8) else Color(0xFF6BB4FF)
 
     // Paginate into real continuous Mushaf pages (صحف / صفحات متصلة)
     val tajweedPages = remember(uiState.tajweedAyahs) {
@@ -246,6 +247,14 @@ fun MushafScreen(
     }
 
     val currentContentPage = (pagerState.currentPage - prevOffset).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+    val currentFirstAyah = if (uiState.edition == MushafEdition.TAJWEED) {
+        tajweedPages.getOrNull(currentContentPage)?.items?.firstOrNull()?.numberInSurah ?: 1
+    } else {
+        uthmaniPages.getOrNull(currentContentPage)?.items?.firstOrNull()?.numberInSurah ?: 1
+    }
+    val currentJuz = remember(uiState.selectedSurahNumber, currentFirstAyah) {
+        QuranJuzHelper.getJuzFor(uiState.selectedSurahNumber, currentFirstAyah)
+    }
 
     // Jump to page containing target ayah
     LaunchedEffect(uiState.jumpToAyahEvent, tajweedPages.size, uthmaniPages.size) {
@@ -455,7 +464,7 @@ fun MushafScreen(
                             ) {
                                 Icon(Icons.Rounded.Label, contentDescription = null, tint = if (uiState.showInlineLabels) accentGold else inkMuted, modifier = Modifier.size(14.dp))
                                 Text(
-                                    text = if (uiState.showInlineLabels) "الهامش الجانبي" else "إظهار الهامش",
+                                    text = if (uiState.showInlineLabels) "إخفاء الشرح" else "شرح الآيات",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = if (uiState.showInlineLabels) accentGold else inkMuted
                                 )
@@ -566,9 +575,9 @@ fun MushafScreen(
                                             .padding(24.dp)
                                     ) {
                                         Surface(
-                                            shape = RoundedCornerShape(18.dp),
-                                            color = if (isCream) Color(0xFFDDEDF6) else Color(0xFF102430),
-                                            border = BorderStroke(1.5.dp, accentGold.copy(alpha = 0.7f))
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = if (isCream) Color(0xFFE9DAC0) else Color(0xFF222018),
+                                            border = BorderStroke(1.dp, borderColor)
                                         ) {
                                             Column(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -608,7 +617,10 @@ fun MushafScreen(
                                             alpha = 1f - (pageOffset * 0.22f)
                                         }
                                         .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                        .padding(
+                                            horizontal = if (uiState.edition == MushafEdition.TAJWEED) 0.dp else 8.dp,
+                                            vertical = if (uiState.edition == MushafEdition.TAJWEED) 0.dp else 6.dp
+                                        )
                                 ) {
                                     if (uiState.edition == MushafEdition.TAJWEED) {
                                         val pageSlice = tajweedPages.getOrNull(pageIdx)
@@ -839,9 +851,9 @@ fun MushafScreen(
             val isContinuousPlaying = uiState.audioPlayback.isContinuousMode &&
                 (uiState.audioPlayback.isPlaying || uiState.audioPlayback.isPreparing)
             Surface(
-                color = if (isCream) Color(0xFFEDE0C4) else Color(0xCC061610),
+                color = if (isCream) Color(0xFFE9DAC0) else Color(0xFF1F1D16),
                 border = BorderStroke(1.dp, borderColor),
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -855,18 +867,18 @@ fun MushafScreen(
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = accentGold.copy(alpha = if (isCream) 0.14f else 0.20f),
-                        border = BorderStroke(1.dp, accentGold.copy(alpha = 0.55f)),
+                        border = BorderStroke(1.dp, accentGold.copy(alpha = 0.45f)),
                         modifier = Modifier.testTag("mushaf_page_indicator")
                     ) {
                         Text(
-                            text = "صفحة ${(currentContentPage + 1).toArabicIndicDigits()} / ${pageCount.toArabicIndicDigits()}",
+                            text = "ج ${currentJuz.toArabicIndicDigits()} • ص ${(currentContentPage + 1).toArabicIndicDigits()}/${pageCount.toArabicIndicDigits()}",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = AmiriFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             ),
-                            color = accentGold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            color = inkPrimary,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                         )
                     }
                     MushafDockChip(

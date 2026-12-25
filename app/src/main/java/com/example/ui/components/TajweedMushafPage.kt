@@ -1,8 +1,6 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -29,15 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -53,111 +42,90 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.tajweed.ParsedTajweedAyah
+import com.example.data.tajweed.QuranJuzHelper
 import com.example.data.tajweed.TajweedFilterGroup
 import com.example.data.tajweed.TajweedRuleType
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.AmiriQuranFontFamily
-import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.IbmPlexArabicFontFamily
 import com.example.ui.theme.NotoNaskhArabicFontFamily
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private data class PrintedMushafPalette(
-    val outerBeige: Color,
-    val outerEdge: Color,
-    val innerBlueTop: Color,
-    val innerBlueBottom: Color,
-    val tileTeal: Color,
-    val tileTerracotta: Color,
-    val tileCream: Color,
-    val tileGold: Color,
-    val cartoucheBg: Color,
-    val cartoucheBorder: Color,
+private data class ClassicMushafPalette(
+    val paperBg: Color,
+    val surahBandBg: Color,
+    val hairline: Color,
     val inkMain: Color,
     val inkDimmed: Color,
-    val marginHeading: Color,
-    val marginBody: Color,
-    val marginDivider: Color,
+    val ruledLetterBlue: Color,
+    val ruleLabelRed: Color,
+    val secondaryGlyph: Color,
+    val ayahNumberInk: Color,
+    val metaInk: Color,
+    val notesHeading: Color,
+    val notesBody: Color,
     val selectedBg: Color,
-    val playingBg: Color,
-    val medallionColor: Color,
-    val badgeSurfaceLight: Color
+    val playingBg: Color
 )
 
-private fun printedPalette(isCreamPaper: Boolean): PrintedMushafPalette =
+private fun classicPalette(isCreamPaper: Boolean): ClassicMushafPalette =
     if (isCreamPaper) {
-        PrintedMushafPalette(
-            outerBeige = Color(0xFFE8DBC4),
-            outerEdge = Color(0xFFCBB692),
-            innerBlueTop = Color(0xFFDDEDF6),
-            innerBlueBottom = Color(0xFFD2E4EF),
-            tileTeal = Color(0xFF1F7D8E),
-            tileTerracotta = Color(0xFFB54F38),
-            tileCream = Color(0xFFF6EFE2),
-            tileGold = Color(0xFFC69C48),
-            cartoucheBg = Color(0xFFF3EEE3),
-            cartoucheBorder = Color(0xFF2E6B75),
-            inkMain = Color(0xFF0E1418),
-            inkDimmed = Color(0x3F0E1418),
-            marginHeading = Color(0xFFA6372D),
-            marginBody = Color(0xFF2D241A),
-            marginDivider = Color(0xFFAE4638),
-            selectedBg = Color(0x281F7D8E),
-            playingBg = Color(0x36C69C48),
-            medallionColor = Color(0xFF196674),
-            badgeSurfaceLight = Color(0xD4E8F3F9)
+        ClassicMushafPalette(
+            paperBg = Color(0xFFF3E8CE),
+            surahBandBg = Color(0xFFE9DAC0),
+            hairline = Color(0xFFD1BFA0),
+            inkMain = Color(0xFF1A1610),
+            inkDimmed = Color(0x451A1610),
+            ruledLetterBlue = Color(0xFF0F4FA8),
+            ruleLabelRed = Color(0xFFB91C1C),
+            secondaryGlyph = Color(0xFF7A6E5C),
+            ayahNumberInk = Color(0xFF3A3125),
+            metaInk = Color(0xFF6B5D47),
+            notesHeading = Color(0xFF8C2520),
+            notesBody = Color(0xFF332B20),
+            selectedBg = Color(0x1E0F4FA8),
+            playingBg = Color(0x28C69C48)
         )
     } else {
-        PrintedMushafPalette(
-            outerBeige = Color(0xFF0A1713),
-            outerEdge = Color(0xFF26473C),
-            innerBlueTop = Color(0xFF112530),
-            innerBlueBottom = Color(0xFF0C1C26),
-            tileTeal = Color(0xFF2E95A6),
-            tileTerracotta = Color(0xFFB85C46),
-            tileCream = Color(0xFF1C3540),
-            tileGold = Color(0xFFD9B25B),
-            cartoucheBg = Color(0xFF162C36),
-            cartoucheBorder = Color(0xFFD9B25B),
-            inkMain = Color(0xFFF4EFE2),
-            inkDimmed = Color(0x45F4EFE2),
-            marginHeading = Color(0xFFE88C7A),
-            marginBody = Color(0xFFD9D1C0),
-            marginDivider = Color(0x99D9B25B),
-            selectedBg = Color(0x3A2E95A6),
-            playingBg = Color(0x3ED9B25B),
-            medallionColor = Color(0xFFE0BC63),
-            badgeSurfaceLight = Color(0xCC0E222C)
+        ClassicMushafPalette(
+            paperBg = Color(0xFF161510),
+            surahBandBg = Color(0xFF222018),
+            hairline = Color(0xFF3A3528),
+            inkMain = Color(0xFFF2EAD8),
+            inkDimmed = Color(0x48F2EAD8),
+            ruledLetterBlue = Color(0xFF6BB4FF),
+            ruleLabelRed = Color(0xFFFF7B7B),
+            secondaryGlyph = Color(0xFFA39A8A),
+            ayahNumberInk = Color(0xFFD8C8A8),
+            metaInk = Color(0xFFB5A78C),
+            notesHeading = Color(0xFFFF8E8E),
+            notesBody = Color(0xFFE2D8C4),
+            selectedBg = Color(0x2B6BB4FF),
+            playingBg = Color(0x2FD9B25B)
         )
     }
 
 private data class LetterRuleMark(
     val anchorIndex: Int,
     val label: String,
-    val filterGroup: TajweedFilterGroup?,
-    val paperColor: Color,
-    val darkColor: Color,
     val priority: Int
 )
 
-private data class BuiltContinuousPage(
+private data class BuiltClassicPage(
     val text: AnnotatedString,
     val marks: List<LetterRuleMark>
 )
 
-private data class PlacedLetterBadge(
+private data class PlacedRedLabel(
     val xPx: Float,
     val yPx: Float,
     val widthPx: Float,
-    val anchorXPx: Float,
-    val dotYPx: Float,
     val mark: LetterRuleMark
 )
 
@@ -202,15 +170,20 @@ private val MADD_CHARS = setOf('ا', 'و', 'ي', 'ى', '\u0670', '\u06E5', '\u06
 private val THROAT_LETTERS = setOf('ء', 'أ', 'إ', 'آ', 'ؤ', 'ئ', 'ه', 'ع', 'ح', 'غ', 'خ')
 
 /**
- * Picks the exact ruled Arabic letter inside a Tajweed span:
- * - For Noon/Meem Sakinah rules (idgham, ikhfa, iqlab), anchors on the ن or م (or ل for lam-into-raa).
- * - For Qalqalah, anchors on ق ط ب ج د.
- * - For Ghunnah, anchors on ن or م.
- * - For Madd, anchors on the madd letter itself.
+ * Returns the exact [start, end) range of ONLY the single ruled Arabic letter cluster
+ * (base letter + its attached combining diacritics) inside a Tajweed span, so we never
+ * color an entire word when the rule belongs to a single letter.
  */
-private fun findTargetBaseCharIndex(text: String, start: Int, end: Int, rule: TajweedRuleType): Int {
+private fun findTargetClusterRange(
+    text: String,
+    start: Int,
+    end: Int,
+    rule: TajweedRuleType
+): IntRange {
     val safeStart = start.coerceIn(0, (text.length - 1).coerceAtLeast(0))
     val safeEnd = end.coerceIn(safeStart + 1, text.length)
+    var baseIdx = -1
+
     when (rule) {
         TajweedRuleType.IDGHAM_WITH_GHUNNAH,
         TajweedRuleType.IDGHAM_WITHOUT_GHUNNAH,
@@ -220,17 +193,26 @@ private fun findTargetBaseCharIndex(text: String, start: Int, end: Int, rule: Ta
         TajweedRuleType.IQLAB,
         TajweedRuleType.GHUNNAH -> {
             for (i in safeStart until safeEnd) {
-                if (text[i] == 'ن' || text[i] == 'م') return i
+                if (text[i] == 'ن' || text[i] == 'م') {
+                    baseIdx = i
+                    break
+                }
             }
         }
         TajweedRuleType.IDGHAM_MUTAJANISAYN -> {
             for (i in safeStart until safeEnd) {
-                if (isBaseArabicChar(text[i])) return i
+                if (isBaseArabicChar(text[i])) {
+                    baseIdx = i
+                    break
+                }
             }
         }
         TajweedRuleType.QALQALAH -> {
             for (i in safeStart until safeEnd) {
-                if (text[i] in QALQALAH_LETTERS) return i
+                if (text[i] in QALQALAH_LETTERS) {
+                    baseIdx = i
+                    break
+                }
             }
         }
         TajweedRuleType.MADD_NORMAL,
@@ -238,25 +220,42 @@ private fun findTargetBaseCharIndex(text: String, start: Int, end: Int, rule: Ta
         TajweedRuleType.MADD_OBLIGATORY,
         TajweedRuleType.MADD_LAZIM -> {
             for (i in safeStart until safeEnd) {
-                if (text[i] in MADD_CHARS) return i
+                if (text[i] in MADD_CHARS) {
+                    baseIdx = i
+                    break
+                }
             }
         }
         else -> Unit
     }
-    for (i in safeStart until safeEnd) {
-        if (isBaseArabicChar(text[i])) return i
+
+    if (baseIdx < 0) {
+        for (i in safeStart until safeEnd) {
+            if (isBaseArabicChar(text[i])) {
+                baseIdx = i
+                break
+            }
+        }
     }
-    return safeStart
+    if (baseIdx < 0) baseIdx = safeStart
+
+    // Include combining diacritics/marks directly attached to that single letter
+    var clusterEnd = (baseIdx + 1).coerceAtMost(text.length)
+    while (clusterEnd < text.length && !isBaseArabicChar(text[clusterEnd]) && !text[clusterEnd].isWhitespace()) {
+        clusterEnd++
+    }
+    // Keep strictly within span end unless the span stopped before the letter's own diacritic
+    val boundedEnd = clusterEnd.coerceAtLeast(safeStart + 1).coerceAtMost(text.length)
+    return baseIdx until boundedEnd
 }
 
-private fun buildContinuousTajweedPageWithMarks(
+private fun buildClassicTajweedPageWithMarks(
     ayahs: List<ParsedTajweedAyah>,
-    isCreamPaper: Boolean,
     filterGroup: TajweedFilterGroup,
     selectedAyahNumber: Int?,
     playingGlobalAyah: Int?,
-    palette: PrintedMushafPalette
-): BuiltContinuousPage {
+    palette: ClassicMushafPalette
+): BuiltClassicPage {
     val marks = mutableListOf<LetterRuleMark>()
     val annotated = buildAnnotatedString {
         ayahs.forEachIndexed { idx, ayah ->
@@ -280,49 +279,57 @@ private fun buildContinuousTajweedPageWithMarks(
                 end = ayahTextEnd
             )
 
-            // Color exact ruled letters using canonical TajweedRuleType colors & attach letter-anchored labels
+            // Style ONLY the exact ruled letter cluster in blue (no whole-word tint, no background wash)
             for (span in ayah.spans) {
                 val s = (ayahStart + span.start).coerceIn(ayahStart, ayahTextEnd)
                 val e = (ayahStart + span.end).coerceIn(s, ayahTextEnd)
                 if (e <= s) continue
 
                 val matches = filterGroup == TajweedFilterGroup.ALL || span.rule.filterGroup == filterGroup
-                val pigment = if (isCreamPaper) span.rule.paperColor else span.rule.darkColor
-                val letterWash = when {
-                    !matches -> ayahBg
-                    !span.rule.isSecondaryVisual && isCreamPaper -> pigment.copy(alpha = 0.14f)
-                    !span.rule.isSecondaryVisual && !isCreamPaper -> pigment.copy(alpha = 0.24f)
-                    else -> ayahBg
-                }
-
-                addStyle(
-                    style = SpanStyle(
-                        color = if (matches) pigment else palette.inkDimmed,
-                        background = letterWash
-                    ),
-                    start = s,
-                    end = e
-                )
-
-                if (!span.rule.isSecondaryVisual && matches) {
-                    val labelText = shortLetterLabel(span.rule)
-                    if (labelText.isNotEmpty()) {
-                        val anchor = findTargetBaseCharIndex(ayah.plainText, span.start, span.end, span.rule) + ayahStart
-                        marks.add(
-                            LetterRuleMark(
-                                anchorIndex = anchor,
-                                label = labelText,
-                                filterGroup = span.rule.filterGroup,
-                                paperColor = span.rule.paperColor,
-                                darkColor = span.rule.darkColor,
-                                priority = rulePriority(span.rule)
-                            )
+                if (span.rule.isSecondaryVisual) {
+                    if (matches) {
+                        addStyle(
+                            style = SpanStyle(
+                                color = palette.secondaryGlyph,
+                                background = ayahBg
+                            ),
+                            start = s,
+                            end = e
                         )
                     }
+                    continue
+                }
+
+                if (!matches) continue
+
+                val localCluster = findTargetClusterRange(ayah.plainText, span.start, span.end, span.rule)
+                val clusterStart = (ayahStart + localCluster.first).coerceIn(ayahStart, ayahTextEnd)
+                val clusterEnd = (ayahStart + localCluster.last + 1).coerceIn(clusterStart, ayahTextEnd)
+
+                if (clusterEnd > clusterStart) {
+                    addStyle(
+                        style = SpanStyle(
+                            color = palette.ruledLetterBlue,
+                            background = ayahBg
+                        ),
+                        start = clusterStart,
+                        end = clusterEnd
+                    )
+                }
+
+                val labelText = shortLetterLabel(span.rule)
+                if (labelText.isNotEmpty()) {
+                    marks.add(
+                        LetterRuleMark(
+                            anchorIndex = clusterStart,
+                            label = labelText,
+                            priority = rulePriority(span.rule)
+                        )
+                    )
                 }
             }
 
-            // Bonus Tafkheem al-Laam on exact lam letter in "الله" when preceded by fathah/dammah
+            // Additional classic Mushaf marks: Tafkheem al-Laam on exact lam letter & Izhar
             if (filterGroup == TajweedFilterGroup.ALL) {
                 val allahMatches = Regex("ٱ?لل[ًٌََُّ]*ه[َُِْ]*").findAll(ayah.plainText)
                 for (m in allahMatches) {
@@ -333,20 +340,28 @@ private fun buildContinuousTajweedPageWithMarks(
                     }
                     if (lastVowel == '\u064E' || lastVowel == '\u064B' || lastVowel == '\u064F' || lastVowel == '\u064C') {
                         val lamIdx = ayah.plainText.indexOf('ل', mStart).takeIf { it >= 0 } ?: mStart
+                        var lamEnd = lamIdx + 1
+                        while (lamEnd < ayah.plainText.length &&
+                            !isBaseArabicChar(ayah.plainText[lamEnd]) &&
+                            !ayah.plainText[lamEnd].isWhitespace()
+                        ) {
+                            lamEnd++
+                        }
+                        addStyle(
+                            style = SpanStyle(color = palette.ruledLetterBlue, background = ayahBg),
+                            start = ayahStart + lamIdx,
+                            end = (ayahStart + lamEnd).coerceAtMost(ayahTextEnd)
+                        )
                         marks.add(
                             LetterRuleMark(
                                 anchorIndex = ayahStart + lamIdx,
                                 label = "تفخيم اللام",
-                                filterGroup = null,
-                                paperColor = Color(0xFF9A2140),
-                                darkColor = Color(0xFFFF8AA1),
                                 priority = 2
                             )
                         )
                     }
                 }
 
-                // Bonus Izhar detection (noon sakinah / tanween before throat letter)
                 val wordMatches = Regex("\\S+").findAll(ayah.plainText).toList()
                 for (wIdx in 0 until wordMatches.lastIndex) {
                     val wMatch = wordMatches[wIdx]
@@ -361,16 +376,27 @@ private fun buildContinuousTajweedPageWithMarks(
                         (w.substring(noonPos).any { it == '\u0652' || it == '\u06E1' } ||
                             w.substring(noonPos + 1).none { it in listOf('\u064E', '\u064F', '\u0650', '\u0651') })
                     if (hasTanween || hasNoonSakinah) {
-                        val localIdx = if (hasNoonSakinah && noonPos >= 0) wStart + noonPos else wMatch.range.last
+                        val localIdx = if (hasNoonSakinah && noonPos >= 0) wStart + noonPos else {
+                            w.indexOfLast { isBaseArabicChar(it) }.takeIf { it >= 0 }?.let { wStart + it } ?: wMatch.range.last
+                        }
                         val globalAnchor = ayahStart + localIdx
                         if (marks.none { abs(it.anchorIndex - globalAnchor) <= 2 && it.priority >= 3 }) {
+                            var letterEnd = localIdx + 1
+                            while (letterEnd < ayah.plainText.length &&
+                                !isBaseArabicChar(ayah.plainText[letterEnd]) &&
+                                !ayah.plainText[letterEnd].isWhitespace()
+                            ) {
+                                letterEnd++
+                            }
+                            addStyle(
+                                style = SpanStyle(color = palette.ruledLetterBlue, background = ayahBg),
+                                start = globalAnchor,
+                                end = (ayahStart + letterEnd).coerceAtMost(ayahTextEnd)
+                            )
                             marks.add(
                                 LetterRuleMark(
                                     anchorIndex = globalAnchor,
                                     label = "إظهار",
-                                    filterGroup = null,
-                                    paperColor = Color(0xFF475C41),
-                                    darkColor = Color(0xFFB5CCA8),
                                     priority = 2
                                 )
                             )
@@ -379,14 +405,14 @@ private fun buildContinuousTajweedPageWithMarks(
                 }
             }
 
-            // Compact inline Quranic ayah-end medallion directly touching its ayah (zero extra gap)
+            // Traditional Quranic ayah-end rosette with Arabic-Indic number
             val markerStart = length
             append("\u00A0\u06DD${ayah.numberInSurah.toArabicIndicDigits()}")
             addStyle(
                 style = SpanStyle(
-                    color = palette.medallionColor,
+                    color = palette.ayahNumberInk,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Normal,
                     background = ayahBg
                 ),
                 start = markerStart,
@@ -400,16 +426,23 @@ private fun buildContinuousTajweedPageWithMarks(
                 end = length
             )
 
-            // Single natural space between ayahs (zero artificial gaps)
+            // Single natural space between ayahs — preserves authentic Mushaf flow
             if (idx < ayahs.lastIndex) {
                 append(" ")
             }
         }
     }
 
-    return BuiltContinuousPage(text = annotated, marks = marks)
+    return BuiltClassicPage(text = annotated, marks = marks)
 }
 
+/**
+ * Frameless traditional printed Uthmani Naskh Tajweed Mushaf page on warm cream paper (#F3E8CE):
+ * - NO outer border, NO tile frame, NO heavy boxes
+ * - ONLY the specific ruled letter cluster is tinted blue (#0F4FA8)
+ * - Rule name appears directly above the ruled letter in crisp small red Naskh (#B91C1C)
+ * - Optional Tajweed/Tafsir notes render cleanly BELOW the page rather than shrinking it
+ */
 @Composable
 fun TajweedMushafPageCard(
     surahNumber: Int,
@@ -430,13 +463,12 @@ fun TajweedMushafPageCard(
     onOpenAyahDetails: (ParsedTajweedAyah) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = remember(isCreamPaper) { printedPalette(isCreamPaper) }
+    val palette = remember(isCreamPaper) { classicPalette(isCreamPaper) }
     val density = LocalDensity.current
 
-    val builtPage = remember(ayahs, isCreamPaper, filterGroup, selectedAyahNumber, playingGlobalAyah, palette) {
-        buildContinuousTajweedPageWithMarks(
+    val builtPage = remember(ayahs, filterGroup, selectedAyahNumber, playingGlobalAyah, palette) {
+        buildClassicTajweedPageWithMarks(
             ayahs = ayahs,
-            isCreamPaper = isCreamPaper,
             filterGroup = filterGroup,
             selectedAyahNumber = selectedAyahNumber,
             playingGlobalAyah = playingGlobalAyah,
@@ -446,17 +478,25 @@ fun TajweedMushafPageCard(
 
     var textLayoutResult by remember(builtPage.text) { mutableStateOf<TextLayoutResult?>(null) }
 
-    val marginRuleEntries = remember(ayahs, filterGroup) {
+    val firstAyahNum = ayahs.firstOrNull()?.numberInSurah ?: 1
+    val juzNumber = remember(surahNumber, firstAyahNum) {
+        QuranJuzHelper.getJuzFor(surahNumber, firstAyahNum)
+    }
+    val juzArabicLabel = remember(juzNumber) {
+        "الجزء ${QuranJuzHelper.getArabicJuzName(juzNumber)}"
+    }
+
+    val notesRuleEntries = remember(ayahs, filterGroup) {
         ayahs.flatMap { ayah ->
             ayah.primaryRuleBadges
                 .filter { span -> filterGroup == TajweedFilterGroup.ALL || span.rule.filterGroup == filterGroup }
-                .distinctBy { it.wordContext }
+                .distinctBy { "${it.wordContext}:${it.rule.name}" }
                 .take(2)
                 .map { span -> Triple(ayah, span.wordContext, span.rule) }
         }.take(6)
     }
 
-    val marginTafsirEntries = remember(ayahs, tafsirMuyassar, selectedAyahNumber) {
+    val notesTafsirEntries = remember(ayahs, tafsirMuyassar, selectedAyahNumber) {
         if (tafsirMuyassar.isEmpty()) return@remember emptyList()
         val ordered = if (selectedAyahNumber != null && ayahs.any { it.numberInSurah == selectedAyahNumber }) {
             ayahs.filter { it.numberInSurah >= selectedAyahNumber } + ayahs.filter { it.numberInSurah < selectedAyahNumber }
@@ -466,582 +506,396 @@ fun TajweedMushafPageCard(
         ordered.mapNotNull { ayah ->
             val text = tafsirMuyassar[ayah.numberInSurah]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             ayah to text
-        }.take(4)
+        }.take(3)
     }
 
     val isFirstPage = pageIndex == 0
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        BoxWithConstraints(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(palette.outerBeige)
-                .border(1.dp, palette.outerEdge, RoundedCornerShape(12.dp))
-                .padding(horizontal = 5.dp, vertical = 7.dp)
+                .background(palette.paperBg)
+                .padding(horizontal = 20.dp, vertical = 10.dp)
                 .testTag("tajweed_printed_page_$pageIndex")
         ) {
-            val marginWidth: Dp = when {
-                !showMargin -> 0.dp
-                maxWidth >= 600.dp -> 120.dp
-                maxWidth >= 410.dp -> 84.dp
-                else -> 72.dp
+            // Subtle traditional running header (Juz | Revelation/Page)
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = juzArabicLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Normal
+                    ),
+                    color = palette.metaInk
+                )
+                Text(
+                    text = if (isFirstPage) {
+                        if (surahRevelation == "Medinan") "مدنية" else "مكية"
+                    } else {
+                        "سُورَةُ $surahNameArabic"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Normal
+                    ),
+                    color = palette.metaInk
+                )
             }
 
-            Row(
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // RIGHT: Ornate Framed Sky-Blue Quran Text Panel
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Simple darker beige Surah name band on page 1 (NO ornate cartouche or geometric border)
+            if (isFirstPage) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .weight(1f)
-                        .drawBehind {
-                            drawOrnateMushafFrame(palette)
-                        }
-                        .padding(horizontal = 13.dp, vertical = 12.dp)
+                        .fillMaxWidth()
+                        .background(palette.surahBandBg)
                 ) {
-                    if (isFirstPage) {
-                        SurahCartoucheHeader(
-                            title = "سُورَةُ $surahNameArabic",
-                            palette = palette
-                        )
-                        if (surahNumber != 1 && surahNumber != 9) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = AmiriQuranFontFamily,
-                                    fontSize = (fontSizeSp - 5).coerceIn(19, 28).sp,
-                                    lineHeight = (fontSizeSp + 6).sp
-                                ),
-                                color = palette.inkMain,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    } else {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "سُورَةُ $surahNameArabic",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = AmiriFontFamily,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = palette.cartoucheBorder
-                            )
-                            Text(
-                                text = if (surahRevelation == "Medinan") "مدنية" else "مكية",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = CairoFontFamily,
-                                    fontSize = 10.sp
-                                ),
-                                color = palette.marginHeading
-                            )
-                        }
-                        HorizontalDivider(
-                            color = palette.tileTeal.copy(alpha = 0.25f),
-                            thickness = 0.8.dp,
-                            modifier = Modifier.padding(vertical = 3.dp)
-                        )
+                    HorizontalDivider(color = palette.hairline, thickness = 0.9.dp)
+                    Text(
+                        text = "سُورَةُ $surahNameArabic",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = AmiriFontFamily,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Normal
+                        ),
+                        color = palette.inkMain,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp, horizontal = 12.dp)
+                    )
+                    HorizontalDivider(color = palette.hairline, thickness = 0.9.dp)
+                }
+
+                if (surahNumber != 1 && surahNumber != 9) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = AmiriQuranFontFamily,
+                            fontSize = (fontSizeSp - 4).coerceIn(20, 28).sp,
+                            lineHeight = (fontSizeSp + 10).sp
+                        ),
+                        color = palette.inkMain,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            } else {
+                HorizontalDivider(color = palette.hairline.copy(alpha = 0.7f), thickness = 0.7.dp)
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            // Centered Uthmani Naskh Quran text with floating borderless red Naskh rule names above exact blue letters
+            val lineHeightRatio = 2.65f
+            val labelFontSp = if (fontSizeSp >= 30) 10.6f else 9.6f
+            val textMeasurer = rememberTextMeasurer()
+            val labelTextStyle = remember(labelFontSp) {
+                TextStyle(
+                    fontFamily = NotoNaskhArabicFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = labelFontSp.sp,
+                    lineHeight = (labelFontSp + 2.5f).sp,
+                    textDirection = TextDirection.Rtl,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                )
+            }
+            val labelHeightPx = with(density) { (labelFontSp + 3f).dp.toPx() }
+            val tierStepPx = with(density) { (labelFontSp + 3.2f).dp.toPx() }
+            val minGapPx = with(density) { 2.5.dp.toPx() }
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+            ) {
+                val containerWidthPx = with(density) { maxWidth.toPx() }
+
+                val placedLabels = remember(
+                    textLayoutResult,
+                    builtPage.marks,
+                    containerWidthPx,
+                    labelTextStyle,
+                    fontSizeSp
+                ) {
+                    val layout = textLayoutResult ?: return@remember emptyList()
+                    if (layout.lineCount == 0 || builtPage.text.isEmpty() || containerWidthPx <= 1f) {
+                        return@remember emptyList()
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Generous interlinear space with authentic printed-Mushaf calligraphic rule annotations
-                    val lineHeightRatio = 2.86f
-                    val badgeFontSp = if (fontSizeSp >= 30) 11.2f else 10.2f
-                    val textMeasurer = rememberTextMeasurer()
-                    val labelTextStyle = remember(badgeFontSp) {
-                        TextStyle(
-                            fontFamily = NotoNaskhArabicFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = badgeFontSp.sp,
-                            lineHeight = (badgeFontSp + 3f).sp,
-                            textDirection = TextDirection.Rtl,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        )
+                    val widthCache = HashMap<String, Float>()
+                    fun measuredWidthPx(label: String): Float = widthCache.getOrPut(label) {
+                        textMeasurer.measure(text = label, style = labelTextStyle, maxLines = 1).size.width + 2f
                     }
-                    val badgeHPaddingPx = with(density) { 4.dp.toPx() }
-                    val badgeVPaddingPx = with(density) { 1.dp.toPx() }
-                    val badgeHeightPx = with(density) { (badgeFontSp + 4.5f).dp.toPx() }
-                    val tierStepPx = with(density) { (badgeFontSp + 5.5f).dp.toPx() }
-                    val minGapPx = with(density) { 2.5.dp.toPx() }
 
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val containerWidthPx = with(density) { maxWidth.toPx() }
-
-                        val placedBadges = remember(
-                            textLayoutResult,
-                            builtPage.marks,
-                            containerWidthPx,
-                            labelTextStyle,
-                            fontSizeSp
-                        ) {
-                            val layout = textLayoutResult ?: return@remember emptyList()
-                            if (layout.lineCount == 0 || builtPage.text.isEmpty() || containerWidthPx <= 1f) {
-                                return@remember emptyList()
+                    val byLine = builtPage.marks
+                        .distinctBy { "${it.anchorIndex}:${it.label}" }
+                        .mapNotNull { mark ->
+                            val idx = mark.anchorIndex.coerceIn(0, builtPage.text.length - 1)
+                            val line = runCatching { layout.getLineForOffset(idx) }.getOrNull()
+                                ?: return@mapNotNull null
+                            val bbox = runCatching { layout.getBoundingBox(idx) }.getOrNull()
+                                ?: return@mapNotNull null
+                            val lineTop = layout.getLineTop(line)
+                            val lineBaseline = layout.getLineBaseline(line)
+                            val anchorX = if (bbox.width > 0.5f) {
+                                (bbox.left + bbox.right) / 2f
+                            } else {
+                                runCatching { layout.getHorizontalPosition(idx, usePrimaryDirection = true) }
+                                    .getOrDefault(bbox.left)
                             }
+                            Triple(line, Triple(anchorX, lineTop, lineBaseline), mark)
+                        }
+                        .groupBy { it.first }
 
-                            val widthCache = HashMap<String, Float>()
-                            fun measuredWidthPx(label: String): Float = widthCache.getOrPut(label) {
-                                textMeasurer.measure(text = label, style = labelTextStyle, maxLines = 1).size.width +
-                                    badgeHPaddingPx * 2f
-                            }
+                    val result = mutableListOf<PlacedRedLabel>()
+                    val nudgeCandidates = listOf(0f, -8f, 8f, -16f, 16f, -24f, 24f).map { with(density) { it.dp.toPx() } }
 
-                            val byLine = builtPage.marks
-                                .distinctBy { "${it.anchorIndex}:${it.label}" }
-                                .mapNotNull { mark ->
-                                    val idx = mark.anchorIndex.coerceIn(0, builtPage.text.length - 1)
-                                    val line = runCatching { layout.getLineForOffset(idx) }.getOrNull()
-                                        ?: return@mapNotNull null
-                                    val bbox = runCatching { layout.getBoundingBox(idx) }.getOrNull()
-                                        ?: return@mapNotNull null
-                                    val lineTop = layout.getLineTop(line)
-                                    val lineBaseline = layout.getLineBaseline(line)
-                                    val anchorX = if (bbox.width > 0.5f) {
-                                        (bbox.left + bbox.right) / 2f
-                                    } else {
-                                        runCatching { layout.getHorizontalPosition(idx, usePrimaryDirection = true) }
-                                            .getOrDefault(bbox.left)
+                    byLine.forEach { (_, items) ->
+                        val sorted = items.sortedWith(
+                            compareByDescending<Triple<Int, Triple<Float, Float, Float>, LetterRuleMark>> {
+                                it.third.priority
+                            }.thenBy { it.second.first }
+                        )
+
+                        // Three clean tiers above each line so names never collide with each other or diacritics
+                        val lanes = List(3) { mutableListOf<Pair<Float, Float>>() }
+
+                        for ((_, posTriple, mark) in sorted) {
+                            val (rawAnchorX, lineTop, lineBaseline) = posTriple
+                            val w = measuredWidthPx(mark.label)
+                            val anchorX = rawAnchorX.coerceIn(2f, (containerWidthPx - 2f).coerceAtLeast(2f))
+
+                            val glyphClearTopY = (lineBaseline - with(density) { (fontSizeSp * 0.86f).dp.toPx() })
+                                .coerceAtLeast(lineTop + labelHeightPx + with(density) { 2.dp.toPx() })
+
+                            var placed = false
+                            outerLoop@ for (laneIdx in lanes.indices) {
+                                val lane = lanes[laneIdx]
+                                val laneY = (glyphClearTopY - with(density) { 2.dp.toPx() } - labelHeightPx - (laneIdx * tierStepPx))
+                                    .coerceAtLeast(lineTop + with(density) { 0.5.dp.toPx() })
+
+                                for (nudge in nudgeCandidates) {
+                                    val candidateX = (anchorX + nudge - w / 2f)
+                                        .coerceIn(0f, (containerWidthPx - w).coerceAtLeast(0f))
+                                    val collides = lane.any { (l, r) ->
+                                        candidateX < r + minGapPx && (candidateX + w) > l - minGapPx
                                     }
-                                    Triple(line, Triple(anchorX, lineTop, lineBaseline), mark)
-                                }
-                                .groupBy { it.first }
-
-                            val result = mutableListOf<PlacedLetterBadge>()
-                            val nudgeCandidates = listOf(0f, -9f, 9f, -18f, 18f).map { with(density) { it.dp.toPx() } }
-
-                            byLine.forEach { (_, items) ->
-                                val sorted = items.sortedWith(
-                                    compareByDescending<Triple<Int, Triple<Float, Float, Float>, LetterRuleMark>> {
-                                        it.third.priority
-                                    }.thenBy { it.second.first }
-                                )
-
-                                // Three staggered tiers above each line so every rule displays cleanly without overlap
-                                val lanes = List(3) { mutableListOf<Pair<Float, Float>>() }
-
-                                for ((_, posTriple, mark) in sorted) {
-                                    val (rawAnchorX, lineTop, lineBaseline) = posTriple
-                                    val w = measuredWidthPx(mark.label)
-                                    val anchorX = rawAnchorX.coerceIn(3f, (containerWidthPx - 3f).coerceAtLeast(3f))
-
-                                    val glyphTopY = (lineBaseline - with(density) { (fontSizeSp * 0.78f).dp.toPx() })
-                                        .coerceAtLeast(lineTop + badgeHeightPx + with(density) { 4.dp.toPx() })
-                                    val dotY = (glyphTopY - with(density) { 2.dp.toPx() })
-                                        .coerceAtLeast(lineTop + badgeHeightPx)
-
-                                    var placed = false
-                                    outerLoop@ for (laneIdx in lanes.indices) {
-                                        val lane = lanes[laneIdx]
-                                        val laneY = (glyphTopY - with(density) { 5.dp.toPx() } - badgeHeightPx - (laneIdx * tierStepPx))
-                                            .coerceAtLeast(lineTop + with(density) { 0.5.dp.toPx() })
-
-                                        for (nudge in nudgeCandidates) {
-                                            val candidateX = (anchorX + nudge - w / 2f)
-                                                .coerceIn(0f, (containerWidthPx - w).coerceAtLeast(0f))
-                                            val collides = lane.any { (l, r) ->
-                                                candidateX < r + minGapPx && (candidateX + w) > l - minGapPx
-                                            }
-                                            if (!collides) {
-                                                lane.add(candidateX to (candidateX + w))
-                                                result.add(
-                                                    PlacedLetterBadge(
-                                                        xPx = candidateX,
-                                                        yPx = laneY,
-                                                        widthPx = w,
-                                                        anchorXPx = anchorX,
-                                                        dotYPx = dotY,
-                                                        mark = mark
-                                                    )
-                                                )
-                                                placed = true
-                                                break@outerLoop
-                                            }
-                                        }
-                                    }
-                                    if (!placed && mark.priority >= 4) {
-                                        val fallbackX = (anchorX - w / 2f)
-                                            .coerceIn(0f, (containerWidthPx - w).coerceAtLeast(0f))
-                                        val fallbackY = (lineTop + with(density) { 0.5.dp.toPx() })
+                                    if (!collides) {
+                                        lane.add(candidateX to (candidateX + w))
                                         result.add(
-                                            PlacedLetterBadge(
-                                                xPx = fallbackX,
-                                                yPx = fallbackY,
+                                            PlacedRedLabel(
+                                                xPx = candidateX,
+                                                yPx = laneY,
                                                 widthPx = w,
-                                                anchorXPx = anchorX,
-                                                dotYPx = dotY,
                                                 mark = mark
                                             )
                                         )
+                                        placed = true
+                                        break@outerLoop
                                     }
                                 }
                             }
-                            result
-                        }
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            // 1. Natural flush-right Arabic Quran text (ZERO stretched justification gaps)
-                            Text(
-                                text = builtPage.text,
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = AmiriQuranFontFamily,
-                                    fontSize = fontSizeSp.sp,
-                                    lineHeight = (fontSizeSp * lineHeightRatio).sp,
-                                    textAlign = TextAlign.Start,
-                                    textDirection = TextDirection.Rtl,
-                                    letterSpacing = 0.sp
-                                ),
-                                onTextLayout = { textLayoutResult = it },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp)
-                                    .pointerInput(builtPage.text) {
-                                        detectTapGestures { pos ->
-                                            val layout = textLayoutResult ?: return@detectTapGestures
-                                            val offset = layout.getOffsetForPosition(pos)
-                                            val tag = builtPage.text.getStringAnnotations("AYAH", offset, offset).firstOrNull()
-                                            val ayahNum = tag?.item?.toIntOrNull() ?: return@detectTapGestures
-                                            onSelectAyah(ayahNum)
-                                        }
-                                    }
-                            )
-
-                            // 2. Physical LTR overlay matching TextLayoutResult.getBoundingBox(idx) & Canvas coordinates
-                            val topPaddingPx = with(density) { 8.dp.toPx() }
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Box(modifier = Modifier.matchParentSize()) {
-                                    // Delicate vertical pointer tick & anchor dot connecting each calligraphic label to its exact letter
-                                    Canvas(modifier = Modifier.matchParentSize()) {
-                                        val stemW = 0.85.dp.toPx()
-                                        val dotR = 1.6.dp.toPx()
-                                        placedBadges.forEach { badge ->
-                                            val c = if (isCreamPaper) badge.mark.paperColor else badge.mark.darkColor
-                                            val badgeCenterX = badge.xPx + badge.widthPx / 2f
-                                            val startY = badge.yPx + topPaddingPx + badgeHeightPx - badgeVPaddingPx
-                                            val endY = (badge.dotYPx + topPaddingPx).coerceAtLeast(startY + 2f)
-                                            val xDiff = abs(badgeCenterX - badge.anchorXPx)
-                                            if (xDiff < 2.dp.toPx()) {
-                                                drawLine(
-                                                    color = c.copy(alpha = 0.55f),
-                                                    start = Offset(badge.anchorXPx, startY),
-                                                    end = Offset(badge.anchorXPx, endY),
-                                                    strokeWidth = stemW
-                                                )
-                                            } else {
-                                                val elbowY = startY + (endY - startY) * 0.45f
-                                                val p = Path().apply {
-                                                    moveTo(badgeCenterX, startY)
-                                                    quadraticTo(badgeCenterX, elbowY, badge.anchorXPx, endY)
-                                                }
-                                                drawPath(p, color = c.copy(alpha = 0.48f), style = Stroke(width = stemW))
-                                            }
-                                            drawCircle(
-                                                color = c.copy(alpha = 0.88f),
-                                                radius = dotR,
-                                                center = Offset(badge.anchorXPx, endY)
-                                            )
-                                        }
-                                    }
-
-                                    // Refined printed-Mushaf calligraphic rule annotations (no boxy borders)
-                                    placedBadges.forEach { badge ->
-                                        val color = if (isCreamPaper) badge.mark.paperColor else badge.mark.darkColor
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .align(Alignment.TopStart)
-                                                .offset {
-                                                    IntOffset(
-                                                        x = badge.xPx.roundToInt(),
-                                                        y = (badge.yPx + topPaddingPx).roundToInt()
-                                                    )
-                                                }
-                                                .clip(RoundedCornerShape(50))
-                                                .background(palette.badgeSurfaceLight)
-                                                .padding(horizontal = 4.dp, vertical = 1.dp)
-                                        ) {
-                                            Text(
-                                                text = badge.mark.label,
-                                                style = labelTextStyle.copy(color = color),
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        }
-                                    }
-                                }
+                            if (!placed && mark.priority >= 4) {
+                                val fallbackX = (anchorX - w / 2f)
+                                    .coerceIn(0f, (containerWidthPx - w).coerceAtLeast(0f))
+                                val fallbackY = (lineTop + with(density) { 0.5.dp.toPx() })
+                                result.add(
+                                    PlacedRedLabel(
+                                        xPx = fallbackX,
+                                        yPx = fallbackY,
+                                        widthPx = w,
+                                        mark = mark
+                                    )
+                                )
                             }
                         }
                     }
-
-                    if (isOfflineFallback) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "تحليل تجويدي محلي مؤقت",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = IbmPlexArabicFontFamily,
-                                fontSize = 9.5.sp
-                            ),
-                            color = palette.marginHeading,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(palette.cartoucheBg)
-                            .border(0.9.dp, palette.tileGold, RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = "${(pageIndex + 1).toArabicIndicDigits()} / ${pageCount.toArabicIndicDigits()}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = AmiriFontFamily,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = palette.cartoucheBorder
-                        )
-                    }
+                    result
                 }
 
-                // LEFT: Warm Beige Side Margin Column
-                if (showMargin && marginWidth > 0.dp) {
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                val topPaddingPx = with(density) { 10.dp.toPx() }
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = builtPage.text,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontFamily = AmiriQuranFontFamily,
+                            fontSize = fontSizeSp.sp,
+                            lineHeight = (fontSizeSp * lineHeightRatio).sp,
+                            textAlign = TextAlign.Center,
+                            textDirection = TextDirection.Rtl,
+                            letterSpacing = 0.sp
+                        ),
+                        onTextLayout = { textLayoutResult = it },
                         modifier = Modifier
-                            .width(marginWidth)
-                            .padding(vertical = 8.dp, horizontal = 2.dp)
-                    ) {
+                            .fillMaxWidth()
+                            .padding(top = 10.dp)
+                            .pointerInput(builtPage.text) {
+                                detectTapGestures { pos ->
+                                    val layout = textLayoutResult ?: return@detectTapGestures
+                                    val offset = layout.getOffsetForPosition(pos)
+                                    val tag = builtPage.text.getStringAnnotations("AYAH", offset, offset).firstOrNull()
+                                    val ayahNum = tag?.item?.toIntOrNull() ?: return@detectTapGestures
+                                    onSelectAyah(ayahNum)
+                                }
+                            }
+                    )
+
+                    // Physical LTR overlay matches TextLayoutResult.getBoundingBox(idx) coordinates
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Box(modifier = Modifier.matchParentSize()) {
+                            placedLabels.forEach { badge ->
+                                Text(
+                                    text = badge.mark.label,
+                                    style = labelTextStyle.copy(color = palette.ruleLabelRed),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .offset {
+                                            IntOffset(
+                                                x = badge.xPx.roundToInt(),
+                                                y = (badge.yPx + topPaddingPx).roundToInt()
+                                            )
+                                        }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (isOfflineFallback) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "تحليل تجويدي محلي مؤقت",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = IbmPlexArabicFontFamily,
+                        fontSize = 10.sp
+                    ),
+                    color = palette.metaInk,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Quiet classic page number at the bottom center (no heavy badge frame)
+            Text(
+                text = "${(pageIndex + 1).toArabicIndicDigits()} / ${pageCount.toArabicIndicDigits()}",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = AmiriFontFamily,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal
+                ),
+                color = palette.metaInk,
+                textAlign = TextAlign.Center
+            )
+
+            // Clean unobtrusive Tajweed & Tafsir notes BELOW the Mushaf page when toggled on
+            if (showMargin && (notesRuleEntries.isNotEmpty() || notesTafsirEntries.isNotEmpty())) {
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = palette.hairline, thickness = 0.8.dp)
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (notesRuleEntries.isNotEmpty()) {
                         Text(
-                            text = "أحكام الكلمات",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            text = "أحكام الكلمات في هذه الصفحة",
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 fontFamily = IbmPlexArabicFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
+                                fontSize = 12.sp
                             ),
-                            color = palette.marginHeading,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Start
+                            color = palette.notesHeading
                         )
-
-                        marginRuleEntries.forEach { (ayah, wordContext, rule) ->
-                            val ruleTint = if (isCreamPaper) rule.paperColor else rule.darkColor
-                            Column(
+                        notesRuleEntries.forEach { (ayah, wordContext, rule) ->
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { onOpenAyahDetails(ayah) }
-                                    .padding(vertical = 1.5.dp)
+                                    .padding(vertical = 4.dp, horizontal = 4.dp)
                             ) {
                                 Text(
-                                    text = "${ayah.numberInSurah.toArabicIndicDigits()}- ﴿$wordContext﴾",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = NotoNaskhArabicFontFamily,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        lineHeight = 15.sp
+                                    text = "${ayah.numberInSurah.toArabicIndicDigits()} - ﴿$wordContext﴾",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = AmiriQuranFontFamily,
+                                        fontSize = 15.sp,
+                                        lineHeight = 24.sp
                                     ),
-                                    color = palette.marginHeading,
+                                    color = palette.ruledLetterBlue,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     text = "${rule.shortBadge} • ${rule.countHint}",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = IbmPlexArabicFontFamily,
-                                        fontSize = 9.sp,
-                                        lineHeight = 13.sp
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     ),
-                                    color = ruleTint,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = palette.ruleLabelRed,
+                                    maxLines = 1
                                 )
                             }
                         }
+                    }
 
-                        HorizontalDivider(
-                            color = palette.marginDivider,
-                            thickness = 1.dp,
-                            modifier = Modifier.padding(vertical = 3.dp)
+                    if (notesTafsirEntries.isNotEmpty()) {
+                        if (notesRuleEntries.isNotEmpty()) {
+                            HorizontalDivider(color = palette.hairline.copy(alpha = 0.65f), thickness = 0.6.dp)
+                        }
+                        Text(
+                            text = "التفسير الميسر",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = IbmPlexArabicFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            ),
+                            color = palette.notesHeading
                         )
-
-                        if (marginTafsirEntries.isNotEmpty()) {
+                        notesTafsirEntries.forEach { (ayah, tafsirText) ->
                             Text(
-                                text = "التفسير الميسر",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                text = "${ayah.numberInSurah.toArabicIndicDigits()}: $tafsirText",
+                                style = MaterialTheme.typography.bodySmall.copy(
                                     fontFamily = IbmPlexArabicFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 19.sp
                                 ),
-                                color = palette.marginHeading
+                                color = palette.notesBody,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onOpenAyahDetails(ayah) }
+                                    .padding(vertical = 3.dp, horizontal = 4.dp)
                             )
-                            marginTafsirEntries.forEach { (ayah, tafsirText) ->
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable { onOpenAyahDetails(ayah) }
-                                        .padding(vertical = 1.5.dp)
-                                ) {
-                                    Text(
-                                        text = "${ayah.numberInSurah.toArabicIndicDigits()}: $tafsirText",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = IbmPlexArabicFontFamily,
-                                            fontSize = 9.2.sp,
-                                            lineHeight = 13.5.sp
-                                        ),
-                                        color = palette.marginBody,
-                                        maxLines = 6,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
                         }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SurahCartoucheHeader(
-    title: String,
-    palette: PrintedMushafPalette
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                drawRoundRect(
-                    color = palette.cartoucheBg,
-                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-                )
-                drawRoundRect(
-                    color = palette.cartoucheBorder,
-                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
-                    style = Stroke(width = 1.4.dp.toPx())
-                )
-                val inset = 3.dp.toPx()
-                drawRoundRect(
-                    color = palette.tileGold,
-                    topLeft = Offset(inset, inset),
-                    size = Size(w - inset * 2, h - inset * 2),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                    style = Stroke(width = 0.8.dp.toPx())
-                )
-                val r = 5.dp.toPx()
-                listOf(10.dp.toPx(), w - 10.dp.toPx()).forEach { cx ->
-                    val cy = h / 2f
-                    val diamond = Path().apply {
-                        moveTo(cx, cy - r)
-                        lineTo(cx + r, cy)
-                        lineTo(cx, cy + r)
-                        lineTo(cx - r, cy)
-                        close()
-                    }
-                    drawPath(diamond, palette.tileTerracotta)
-                    drawCircle(palette.tileCream, radius = r * 0.34f, center = Offset(cx, cy))
-                }
-            }
-            .padding(vertical = 5.dp, horizontal = 24.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = AmiriFontFamily,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            color = palette.inkMain,
-            maxLines = 1
-        )
-    }
-}
-
-private fun DrawScope.drawOrnateMushafFrame(palette: PrintedMushafPalette) {
-    val w = size.width
-    val h = size.height
-    val band = 10.dp.toPx()
-    val step = 11.dp.toPx()
-
-    drawRect(color = palette.tileCream)
-    drawRect(
-        color = palette.tileTeal,
-        style = Stroke(width = 1.4.dp.toPx())
-    )
-
-    fun drawTile(cx: Float, cy: Float, tileSize: Float, alt: Boolean) {
-        val half = tileSize / 2f
-        val d = Path().apply {
-            moveTo(cx, cy - half)
-            lineTo(cx + half, cy)
-            lineTo(cx, cy + half)
-            lineTo(cx - half, cy)
-            close()
-        }
-        drawPath(d, if (alt) palette.tileTerracotta else palette.tileTeal)
-        drawCircle(color = palette.tileCream, radius = half * 0.36f, center = Offset(cx, cy))
-        drawCircle(color = palette.tileGold, radius = half * 0.16f, center = Offset(cx, cy))
-    }
-
-    val hCount = (w / step).toInt().coerceAtLeast(1)
-    for (i in 0..hCount) {
-        val cx = (i * step + band / 2f).coerceIn(band / 2f, w - band / 2f)
-        val alt = i % 2 == 0
-        drawTile(cx, band / 2f, band * 0.88f, alt)
-        drawTile(cx, h - band / 2f, band * 0.88f, !alt)
-    }
-
-    val vCount = (h / step).toInt().coerceAtLeast(1)
-    for (j in 0..vCount) {
-        val cy = (j * step + band / 2f).coerceIn(band / 2f, h - band / 2f)
-        val alt = j % 2 == 0
-        drawTile(band / 2f, cy, band * 0.88f, alt)
-        drawTile(w - band / 2f, cy, band * 0.88f, !alt)
-    }
-
-    val innerTopLeft = Offset(band, band)
-    val innerSize = Size((w - band * 2).coerceAtLeast(0f), (h - band * 2).coerceAtLeast(0f))
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(palette.innerBlueTop, palette.innerBlueBottom),
-            startY = band,
-            endY = h - band
-        ),
-        topLeft = innerTopLeft,
-        size = innerSize
-    )
-    drawRect(
-        color = palette.tileTeal,
-        topLeft = innerTopLeft,
-        size = innerSize,
-        style = Stroke(width = 1.dp.toPx())
-    )
-    val innerGoldOffset = band + 2.dp.toPx()
-    drawRect(
-        color = palette.tileGold.copy(alpha = 0.65f),
-        topLeft = Offset(innerGoldOffset, innerGoldOffset),
-        size = Size((w - innerGoldOffset * 2).coerceAtLeast(0f), (h - innerGoldOffset * 2).coerceAtLeast(0f)),
-        style = Stroke(width = 0.6.dp.toPx())
-    )
 }

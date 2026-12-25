@@ -8,22 +8,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -136,545 +138,608 @@ fun HomeScreen(
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
+        BoxWithConstraints(
+            contentAlignment = Alignment.TopCenter,
             modifier = modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(listOf(CreamCanvas, Color(0xFFF3E9D7), CreamCanvas))
                 )
-                .verticalScroll(rememberScrollState())
         ) {
-            // 1. Curved Deep Emerald Header Banner + Overlapping Search Bar
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 26.dp)
-                        .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                        .background(Brush.verticalGradient(listOf(EmeraldDeep, EmeraldRich, EmeraldMid)))
-                ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        val step = 42.dp.toPx()
-                        val cols = (size.width / step).toInt() + 1
-                        val rows = (size.height / step).toInt() + 1
-                        val strokeColor = GoldLight.copy(alpha = 0.08f)
-                        for (r in 0..rows) {
-                            for (c in 0..cols) {
-                                val cx = c * step
-                                val cy = r * step
-                                val half = step * 0.42f
-                                val path = Path().apply {
-                                    moveTo(cx, cy - half)
-                                    lineTo(cx + half, cy)
-                                    lineTo(cx, cy + half)
-                                    lineTo(cx - half, cy)
-                                    close()
-                                }
-                                drawPath(path, strokeColor, style = Stroke(width = 1.dp.toPx()))
-                            }
-                        }
-                    }
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            // Reserve clearance for CurvedBottomNavBar (66.dp) + elevated gold Quran orb (24.dp) + small breathing space
+            val bottomDockClearance = navBottom + 94.dp
+            val usableHeight = (maxHeight - statusTop - bottomDockClearance).coerceAtLeast(480.dp)
+            val isCompact = usableHeight < 610.dp
+            val isSpacious = usableHeight >= 710.dp
 
-                    Column(
+            val hPad = if (isCompact) 12.dp else 14.dp
+            val sectionGap = when {
+                isCompact -> 5.dp
+                isSpacious -> 10.dp
+                else -> 7.dp
+            }
+            val cardGap = when {
+                isCompact -> 6.dp
+                isSpacious -> 10.dp
+                else -> 8.dp
+            }
+            val searchHeight = if (isCompact) 42.dp else 46.dp
+            val searchOverlap = searchHeight / 2f
+            val headerIconSize = if (isCompact) 36.dp else 40.dp
+            val brandLogoSize = if (isCompact) 34.dp else 38.dp
+            val quickCircleSize = if (isCompact) 36.dp else 42.dp
+            val ayahBannerHeight = when {
+                isCompact -> 54.dp
+                isSpacious -> 66.dp
+                else -> 58.dp
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 580.dp)
+                    .padding(bottom = bottomDockClearance)
+            ) {
+                // 1. Compact Curved Deep Emerald Header Banner + Overlapping Pill Search Bar
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .padding(bottom = searchOverlap)
+                            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                            .background(Brush.verticalGradient(listOf(EmeraldDeep, EmeraldRich, EmeraldMid)))
                     ) {
-                        // Balanced Top Bar (no crowding on compact 360dp phones!)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0x22FFFFFF))
-                                    .border(1.dp, GoldLight.copy(alpha = 0.45f), CircleShape)
-                                    .clickable { onTogglePaperTheme() }
-                                    .testTag("home_theme_toggle")
-                            ) {
-                                Icon(
-                                    imageVector = if (isCreamPaper) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                                    contentDescription = "تبديل وضع القراءة",
-                                    tint = GoldLight,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            val step = 36.dp.toPx()
+                            val cols = (size.width / step).toInt() + 1
+                            val rows = (size.height / step).toInt() + 1
+                            val strokeColor = GoldLight.copy(alpha = 0.08f)
+                            for (r in 0..rows) {
+                                for (c in 0..cols) {
+                                    val cx = c * step
+                                    val cy = r * step
+                                    val half = step * 0.42f
+                                    val path = Path().apply {
+                                        moveTo(cx, cy - half)
+                                        lineTo(cx + half, cy)
+                                        lineTo(cx, cy + half)
+                                        lineTo(cx - half, cy)
+                                        close()
+                                    }
+                                    drawPath(path, strokeColor, style = Stroke(width = 0.9.dp.toPx()))
+                                }
                             }
+                        }
 
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .padding(
+                                    start = hPad,
+                                    end = hPad,
+                                    top = if (isCompact) 4.dp else 8.dp,
+                                    bottom = searchOverlap + (if (isCompact) 6.dp else 10.dp)
+                                )
+                        ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 8.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Spacer(modifier = Modifier.weight(1f))
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(42.dp)
+                                        .minimumInteractiveComponentSize()
+                                        .size(headerIconSize)
                                         .clip(CircleShape)
-                                        .background(EmeraldDeep)
-                                        .border(1.8.dp, GoldMain, CircleShape)
+                                        .background(Color(0x22FFFFFF))
+                                        .border(1.dp, GoldLight.copy(alpha = 0.45f), CircleShape)
+                                        .clickable { onTogglePaperTheme() }
+                                        .testTag("home_theme_toggle")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                                        contentDescription = null,
+                                        imageVector = if (isCreamPaper) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                                        contentDescription = "تبديل وضع القراءة",
                                         tint = GoldLight,
-                                        modifier = Modifier.size(22.dp)
+                                        modifier = Modifier.size(if (isCompact) 18.dp else 19.dp)
                                     )
                                 }
-                                Column(horizontalAlignment = Alignment.Start) {
-                                    Text(
-                                        text = "الشيخ الذكي",
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            fontFamily = AmiriFontFamily,
-                                            fontSize = 23.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            lineHeight = 26.sp
-                                        ),
-                                        color = Color(0xFFFFF8E8),
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = "نورٌ يهدي خطوك إلى القرآن",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = CairoFontFamily,
-                                            fontSize = 10.5.sp
-                                        ),
-                                        color = GoldLight.copy(alpha = 0.90f),
-                                        maxLines = 1
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(horizontal = 6.dp)
+                                ) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(brandLogoSize)
+                                            .clip(CircleShape)
+                                            .background(EmeraldDeep)
+                                            .border(1.5.dp, GoldMain, CircleShape)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                            contentDescription = null,
+                                            tint = GoldLight,
+                                            modifier = Modifier.size(if (isCompact) 18.dp else 20.dp)
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.Start) {
+                                        Text(
+                                            text = "الشيخ الذكي",
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontFamily = AmiriFontFamily,
+                                                fontSize = if (isCompact) 19.sp else 21.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                lineHeight = if (isCompact) 21.sp else 23.sp
+                                            ),
+                                            color = Color(0xFFFFF8E8),
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "نورٌ يهدي خطوك إلى القرآن",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = CairoFontFamily,
+                                                fontSize = if (isCompact) 9.sp else 10.sp,
+                                                lineHeight = 12.sp
+                                            ),
+                                            color = GoldLight.copy(alpha = 0.90f),
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .size(headerIconSize)
+                                        .clip(CircleShape)
+                                        .background(Color(0x22FFFFFF))
+                                        .border(1.dp, GoldLight.copy(alpha = 0.45f), CircleShape)
+                                        .clickable { onResumeBookmark() }
+                                        .testTag("home_bookmark_bell")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Notifications,
+                                        contentDescription = "علامة التوقف المحفوظة",
+                                        tint = Color(0xFFFFF6DE),
+                                        modifier = Modifier.size(if (isCompact) 18.dp else 19.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.weight(1f))
                             }
 
+                            Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 8.dp))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "السلام عليكم ورحمة الله",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = AmiriFontFamily,
+                                        fontSize = if (isCompact) 15.5.sp else 17.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = Color(0xFFFFF8E8),
+                                    maxLines = 1
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(24.dp)
+                                            .height(1.dp)
+                                            .background(GoldMain.copy(alpha = 0.7f))
+                                    )
+                                    Text(
+                                        text = "واصل تلاوتك اليومية",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = CairoFontFamily,
+                                            fontSize = if (isCompact) 10.sp else 11.sp
+                                        ),
+                                        color = Color(0xDDE8E2D0),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Floating Pill Search Bar straddling the curve
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = CreamCard,
+                        border = BorderStroke(1.1.dp, BorderBeige),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = hPad)
+                            .height(searchHeight)
+                            .clickable { showSearchSheet = true }
+                            .testTag("home_search_bar")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(if (isCompact) 30.dp else 34.dp)
+                                        .clip(CircleShape)
+                                        .background(EmeraldRich)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Search,
+                                        contentDescription = "بحث",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "ابحث عن سورة، آية، أو موضوع...",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = CairoFontFamily,
+                                        fontSize = if (isCompact) 11.8.sp else 12.8.sp
+                                    ),
+                                    color = InkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .size(40.dp)
+                                    .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x22FFFFFF))
-                                    .border(1.dp, GoldLight.copy(alpha = 0.45f), CircleShape)
-                                    .clickable { onResumeBookmark() }
-                                    .testTag("home_bookmark_bell")
+                                    .clickable { onOpenLiveCoach() }
+                                    .testTag("home_search_mic")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Notifications,
-                                    contentDescription = "علامة التوقف المحفوظة",
-                                    tint = Color(0xFFFFF6DE),
-                                    modifier = Modifier.size(20.dp)
+                                    imageVector = Icons.Rounded.Mic,
+                                    contentDescription = "بدء التسميع الصوتي",
+                                    tint = GoldDeep,
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            text = "السلام عليكم ورحمة الله",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = AmiriFontFamily,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = Color(0xFFFFF8E8)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "واصل تلاوتك اليومية",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = CairoFontFamily,
-                                    fontSize = 12.sp
-                                ),
-                                color = Color(0xDDE8E2D0)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(44.dp)
-                                    .height(1.dp)
-                                    .background(GoldMain.copy(alpha = 0.7f))
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(28.dp))
                     }
                 }
 
-                // Floating Pill Search Bar straddling the curve
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = CreamCard,
-                    border = BorderStroke(1.2.dp, BorderBeige),
-                    shadowElevation = 6.dp,
+                Spacer(modifier = Modifier.height(sectionGap))
+
+                // 2. Compact Hijri Date Pill + Last Bookmark Resume Pill
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .height(50.dp)
-                        .clickable { showSearchSheet = true }
-                        .testTag("home_search_bar")
+                        .padding(horizontal = hPad)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = CreamCard,
+                        border = BorderStroke(1.dp, BorderBeige),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = if (isCompact) 5.dp else 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = null,
+                                tint = GoldDeep,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = hijriLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (isCompact) 10.sp else 10.8.sp
+                                ),
+                                color = InkDark,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = CreamCard,
+                        border = BorderStroke(1.dp, BorderBeige),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onResumeBookmark() }
+                            .testTag("home_resume_bookmark_pill")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = if (isCompact) 5.dp else 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bookmark,
+                                contentDescription = null,
+                                tint = EmeraldRich,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "$bookmarkSurahName | آية ${bookmarkAyahNumber.toArabicIndicDigits()}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (isCompact) 10.sp else 10.8.sp
+                                ),
+                                color = EmeraldDeep,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(sectionGap))
+
+                // 3. Compact Section Header: الأقسام الرئيسية
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad + 2.dp)
+                ) {
+                    Text(
+                        text = "الأقسام الرئيسية",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = CairoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (isCompact) 14.5.sp else 16.sp
+                        ),
+                        color = EmeraldDeep
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { showSearchSheet = true }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "عرض الكل",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = CairoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (isCompact) 10.5.sp else 11.5.sp
+                            ),
+                            color = EmeraldRich
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = null,
+                            tint = EmeraldRich,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(if (isCompact) 4.dp else 6.dp))
+
+                // 4-6. Proportionally Weighted 3 Hero Cards (fit remaining vertical height with ZERO scroll)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(cardGap),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad)
+                ) {
+                    HeroSmartSheikhCard(
+                        isCompact = isCompact,
+                        onClick = onOpenLiveCoach,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+
+                    HeroTajweedMushafCard(
+                        isCompact = isCompact,
+                        onClick = onOpenTajweedMushaf,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+
+                    HeroUthmaniMushafCard(
+                        isCompact = isCompact,
+                        onClick = onOpenUthmaniMushaf,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(sectionGap))
+
+                // 7. Compact Quick Circular Shortcut Icons Row
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = CreamCard,
+                    border = BorderStroke(1.dp, BorderBeige.copy(alpha = 0.75f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = if (isCompact) 6.dp else 8.dp, horizontal = 4.dp)
+                    ) {
+                        QuickActionCircle(
+                            label = "الأذكار",
+                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            bgColor = EmeraldRich,
+                            circleSize = quickCircleSize,
+                            isCompact = isCompact,
+                            onClick = { showAdhkarSheet = true },
+                            testTag = "quick_adhkar"
+                        )
+                        QuickActionCircle(
+                            label = "المحفوظات",
+                            icon = Icons.Rounded.Bookmark,
+                            bgColor = GoldMain,
+                            circleSize = quickCircleSize,
+                            isCompact = isCompact,
+                            onClick = onResumeBookmark,
+                            testTag = "quick_bookmarks"
+                        )
+                        QuickActionCircle(
+                            label = "التسميع",
+                            icon = Icons.Rounded.Timer,
+                            bgColor = Color(0xFF0E6852),
+                            circleSize = quickCircleSize,
+                            isCompact = isCompact,
+                            onClick = onOpenLiveCoach,
+                            testTag = "quick_recite"
+                        )
+                        QuickActionCircle(
+                            label = "التجويد",
+                            icon = Icons.Rounded.Palette,
+                            bgColor = EmeraldDeep,
+                            circleSize = quickCircleSize,
+                            isCompact = isCompact,
+                            onClick = onOpenTajweedGuide,
+                            testTag = "quick_tajweed_guide"
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(sectionGap))
+
+                // 8. Compact «آية اليوم» Deep Emerald Feature Banner
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = EmeraldDeep,
+                    border = BorderStroke(1.1.dp, GoldMain.copy(alpha = 0.65f)),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad)
+                        .height(ayahBannerHeight)
+                        .testTag("home_ayah_of_day_banner")
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 8.dp)
+                            .background(
+                                Brush.horizontalGradient(listOf(EmeraldRich, EmeraldDeep, Color(0xFF052B1E)))
+                            )
+                            .padding(horizontal = 10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x28E7C878))
+                                .border(0.9.dp, GoldMain, RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = if (isCompact) 4.dp else 5.dp)
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(EmeraldRich)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = "بحث",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
                             Text(
-                                text = "ابحث عن سورة، آية، أو موضوع...",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = CairoFontFamily,
-                                    fontSize = 13.5.sp
+                                text = "آية اليوم",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = AmiriFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (isCompact) 11.5.sp else 12.5.sp
                                 ),
-                                color = InkMuted,
+                                color = GoldLight,
+                                maxLines = 1
+                            )
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 6.dp)
+                        ) {
+                            Text(
+                                text = "﴿ وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا ﴾",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = AmiriQuranFontFamily,
+                                    fontSize = if (isCompact) 14.sp else 15.5.sp,
+                                    lineHeight = if (isCompact) 20.sp else 23.sp
+                                ),
+                                color = Color(0xFFFFF8E8),
+                                textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Text(
+                                text = "سورة المزمل - الآية ٤",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = CairoFontFamily,
+                                    fontSize = if (isCompact) 9.sp else 10.sp
+                                ),
+                                color = GoldLight.copy(alpha = 0.88f),
+                                maxLines = 1
+                            )
                         }
+
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .size(38.dp)
+                                .size(if (isCompact) 36.dp else 40.dp)
                                 .clip(CircleShape)
-                                .clickable { onOpenLiveCoach() }
-                                .testTag("home_search_mic")
+                                .background(if (isAyahOfDayPlaying) Color(0xFFB33939) else GoldMain)
+                                .border(1.2.dp, GoldLight, CircleShape)
+                                .clickable { onPlayAyahOfDay(AYAH_OF_THE_DAY_GLOBAL) }
+                                .testTag("home_play_ayah_of_day")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Mic,
-                                contentDescription = "بدء التسميع الصوتي",
-                                tint = GoldDeep,
-                                modifier = Modifier.size(21.dp)
+                                imageVector = if (isAyahOfDayPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                contentDescription = "الاستماع لآية اليوم",
+                                tint = if (isAyahOfDayPlaying) Color.White else EmeraldDeep,
+                                modifier = Modifier.size(if (isCompact) 20.dp else 22.dp)
                             )
                         }
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 2. Real Hijri Date Pill + Last Bookmark Resume Pill
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = CreamCard,
-                    border = BorderStroke(1.dp, BorderBeige),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CalendarMonth,
-                            contentDescription = null,
-                            tint = GoldDeep,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = hijriLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = CairoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp
-                            ),
-                            color = InkDark,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = CreamCard,
-                    border = BorderStroke(1.dp, BorderBeige),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .minimumInteractiveComponentSize()
-                        .clickable { onResumeBookmark() }
-                        .testTag("home_resume_bookmark_pill")
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bookmark,
-                            contentDescription = null,
-                            tint = EmeraldRich,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "$bookmarkSurahName | آية ${bookmarkAyahNumber.toArabicIndicDigits()}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = CairoFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp
-                            ),
-                            color = EmeraldDeep,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 3. Section Header: الأقسام الرئيسية
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-            ) {
-                Text(
-                    text = "الأقسام الرئيسية",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = CairoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp
-                    ),
-                    color = EmeraldDeep
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clip(RoundedCornerShape(50))
-                        .clickable { showSearchSheet = true }
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "عرض الكل",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = CairoFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = EmeraldRich
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                        contentDescription = null,
-                        tint = EmeraldRich,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 4. HERO CARD 1: قسم الشيخ الذكي
-            HeroSmartSheikhCard(
-                onClick = onOpenLiveCoach,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 5. HERO CARD 2: قسم مصحف التجويد
-            HeroTajweedMushafCard(
-                onClick = onOpenTajweedMushaf,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 6. HERO CARD 3: قسم المصحف العثماني
-            HeroUthmaniMushafCard(
-                onClick = onOpenUthmaniMushaf,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 7. Quick Circular Shortcut Icons Row
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = CreamCard,
-                border = BorderStroke(1.dp, BorderBeige.copy(alpha = 0.7f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp, horizontal = 8.dp)
-                ) {
-                    QuickActionCircle(
-                        label = "الأذكار",
-                        icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        bgColor = EmeraldRich,
-                        onClick = { showAdhkarSheet = true },
-                        testTag = "quick_adhkar"
-                    )
-                    QuickActionCircle(
-                        label = "المحفوظات",
-                        icon = Icons.Rounded.Bookmark,
-                        bgColor = GoldMain,
-                        onClick = onResumeBookmark,
-                        testTag = "quick_bookmarks"
-                    )
-                    QuickActionCircle(
-                        label = "التسميع",
-                        icon = Icons.Rounded.Timer,
-                        bgColor = Color(0xFF0E6852),
-                        onClick = onOpenLiveCoach,
-                        testTag = "quick_recite"
-                    )
-                    QuickActionCircle(
-                        label = "التجويد",
-                        icon = Icons.Rounded.Palette,
-                        bgColor = EmeraldDeep,
-                        onClick = onOpenTajweedGuide,
-                        testTag = "quick_tajweed_guide"
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 8. «آية اليوم» Deep Emerald Feature Banner (un-truncated on all screen widths!)
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = EmeraldDeep,
-                border = BorderStroke(1.2.dp, GoldMain.copy(alpha = 0.65f)),
-                shadowElevation = 4.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("home_ayah_of_day_banner")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(listOf(EmeraldRich, EmeraldDeep, Color(0xFF052B1E)))
-                        )
-                        .padding(horizontal = 12.dp, vertical = 14.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0x28E7C878))
-                            .border(1.dp, GoldMain, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 9.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "آية اليوم",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = AmiriFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            ),
-                            color = GoldLight,
-                            maxLines = 1
-                        )
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp)
-                    ) {
-                        Text(
-                            text = "﴿ وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا ﴾",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = AmiriQuranFontFamily,
-                                fontSize = 16.5.sp,
-                                lineHeight = 28.sp
-                            ),
-                            color = Color(0xFFFFF8E8),
-                            textAlign = TextAlign.Center,
-                            maxLines = 2
-                        )
-                        Text(
-                            text = "سورة المزمل - الآية ٤",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = CairoFontFamily,
-                                fontSize = 10.5.sp
-                            ),
-                            color = GoldLight.copy(alpha = 0.88f)
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(if (isAyahOfDayPlaying) Color(0xFFB33939) else GoldMain)
-                            .border(1.4.dp, GoldLight, CircleShape)
-                            .clickable { onPlayAyahOfDay(AYAH_OF_THE_DAY_GLOBAL) }
-                            .testTag("home_play_ayah_of_day")
-                    ) {
-                        Icon(
-                            imageVector = if (isAyahOfDayPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                            contentDescription = "الاستماع لآية اليوم",
-                            tint = if (isAyahOfDayPlaying) Color.White else EmeraldDeep,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(108.dp))
         }
     }
 
@@ -703,22 +768,22 @@ fun HomeScreen(
 
 @Composable
 private fun HeroSmartSheikhCard(
+    isCompact: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = EmeraldRich,
-        border = BorderStroke(1.2.dp, GoldMain.copy(alpha = 0.55f)),
-        shadowElevation = 5.dp,
+        border = BorderStroke(1.1.dp, GoldMain.copy(alpha = 0.55f)),
+        shadowElevation = 3.dp,
         modifier = modifier
-            .heightIn(min = 148.dp)
             .clickable(onClick = onClick)
             .testTag("hero_card_smart_sheikh")
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .background(Brush.horizontalGradient(listOf(EmeraldDeep, EmeraldRich, EmeraldMid)))
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
@@ -734,54 +799,64 @@ private fun HeroSmartSheikhCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = if (isCompact) 11.dp else 14.dp, vertical = if (isCompact) 6.dp else 8.dp)
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 4.dp, Alignment.CenterVertically),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = "قسم الشيخ الذكي",
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = CairoFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.5.sp
+                            fontSize = if (isCompact) 15.sp else 17.sp
                         ),
-                        color = Color(0xFFFFF8E8)
+                        color = Color(0xFFFFF8E8),
+                        maxLines = 1
                     )
                     Text(
                         text = "اسأل، استمع، وتعلّم أحكام التلاوة والتفسير",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = CairoFontFamily,
-                            fontSize = 11.8.sp,
-                            lineHeight = 16.sp
+                            fontSize = if (isCompact) 10.sp else 11.sp,
+                            lineHeight = if (isCompact) 13.sp else 14.sp
                         ),
-                        color = Color(0xE0EAE4D5)
+                        color = Color(0xE0EAE4D5),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = GoldLight,
-                        shadowElevation = 2.dp
+                        shadowElevation = 1.dp
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(
+                                start = if (isCompact) 10.dp else 12.dp,
+                                end = 4.dp,
+                                top = if (isCompact) 2.dp else 3.dp,
+                                bottom = if (isCompact) 2.dp else 3.dp
+                            )
                         ) {
                             Text(
                                 text = "ابدأ المحادثة",
-                                style = MaterialTheme.typography.labelMedium.copy(
+                                style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = CairoFontFamily,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (isCompact) 10.sp else 11.sp
                                 ),
-                                color = EmeraldDeep
+                                color = EmeraldDeep,
+                                maxLines = 1
                             )
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(if (isCompact) 18.dp else 20.dp)
                                     .clip(CircleShape)
                                     .background(EmeraldDeep)
                             ) {
@@ -789,40 +864,41 @@ private fun HeroSmartSheikhCard(
                                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                                     contentDescription = null,
                                     tint = GoldLight,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
-                Box(modifier = Modifier.size(102.dp)) {
+                val avatarSize = if (isCompact) 66.dp else 78.dp
+                Box(modifier = Modifier.size(avatarSize + 6.dp)) {
                     Image(
                         painter = painterResource(id = R.drawable.img_hero_sheikh_1797855296829),
                         contentDescription = "صورة الشيخ المعلم",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(avatarSize)
                             .align(Alignment.Center)
                             .clip(CircleShape)
-                            .border(2.5.dp, GoldLight, CircleShape)
+                            .border(2.dp, GoldLight, CircleShape)
                     )
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .size(27.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .size(if (isCompact) 20.dp else 23.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(GoldLight)
-                            .border(1.dp, EmeraldDeep.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                            .border(1.dp, EmeraldDeep.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.GraphicEq,
                             contentDescription = null,
                             tint = EmeraldDeep,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(if (isCompact) 12.dp else 14.dp)
                         )
                     }
                     Box(
@@ -830,16 +906,16 @@ private fun HeroSmartSheikhCard(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = (-2).dp, y = (-2).dp)
-                            .size(23.dp)
+                            .size(if (isCompact) 18.dp else 20.dp)
                             .clip(CircleShape)
                             .background(Color(0xFF19A96A))
-                            .border(2.dp, Color.White, CircleShape)
+                            .border(1.5.dp, Color.White, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(11.dp)
                         )
                     }
                 }
@@ -850,82 +926,95 @@ private fun HeroSmartSheikhCard(
 
 @Composable
 private fun HeroTajweedMushafCard(
+    isCompact: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = CreamCard,
         border = BorderStroke(1.dp, BorderBeige),
-        shadowElevation = 4.dp,
+        shadowElevation = 3.dp,
         modifier = modifier
-            .heightIn(min = 158.dp)
             .clickable(onClick = onClick)
             .testTag("hero_card_tajweed_mushaf")
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
+            modifier = Modifier.fillMaxSize()
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 4.dp, Alignment.CenterVertically),
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                    .padding(
+                        start = if (isCompact) 11.dp else 13.dp,
+                        end = 4.dp,
+                        top = if (isCompact) 5.dp else 7.dp,
+                        bottom = if (isCompact) 5.dp else 7.dp
+                    )
             ) {
                 Text(
                     text = "قسم مصحف التجويد",
-                    style = MaterialTheme.typography.titleLarge.copy(
+                    style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = CairoFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontSize = if (isCompact) 14.5.sp else 16.sp
                     ),
-                    color = EmeraldDeep
+                    color = EmeraldDeep,
+                    maxLines = 1
                 )
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.90f)
-                        .height(3.dp)
+                        .fillMaxWidth(0.86f)
+                        .height(2.5.dp)
                         .clip(RoundedCornerShape(50))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF0A6457), Color(0xFF1D4B8F), Color(0xFFD9951F), Color(0xFFC81E1E))
+                                listOf(Color(0xFF0F4FA8), Color(0xFFB91C1C), Color(0xFFD9951F), Color(0xFF0A6457))
                             )
                         )
                 )
                 Text(
-                    text = "مصحف ملوّن بأحكام التجويد لتتعلم النطق الصحيح",
+                    text = "رسم عثماني تقليدي بأحكام التجويد فوق الحروف",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = CairoFontFamily,
-                        fontSize = 11.2.sp,
-                        lineHeight = 15.sp
+                        fontSize = if (isCompact) 9.8.sp else 10.6.sp,
+                        lineHeight = if (isCompact) 12.5.sp else 13.5.sp
                     ),
-                    color = InkMuted
+                    color = InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = EmeraldRich,
-                    shadowElevation = 2.dp
+                    shadowElevation = 1.dp
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(
+                            start = if (isCompact) 10.dp else 12.dp,
+                            end = 4.dp,
+                            top = if (isCompact) 2.dp else 3.dp,
+                            bottom = if (isCompact) 2.dp else 3.dp
+                        )
                     ) {
                         Text(
                             text = "افتح المصحف",
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = CairoFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (isCompact) 10.sp else 11.sp
                             ),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1
                         )
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(if (isCompact) 18.dp else 20.dp)
                                 .clip(CircleShape)
                                 .background(GoldLight)
                         ) {
@@ -933,24 +1022,23 @@ private fun HeroTajweedMushafCard(
                                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                                 contentDescription = null,
                                 tint = EmeraldDeep,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(13.dp)
                             )
                         }
                     }
                 }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LegendMiniDot("قلقلة", TajweedRuleType.QALQALAH.paperColor)
-                    LegendMiniDot("إدغام", TajweedRuleType.IDGHAM_WITH_GHUNNAH.paperColor)
-                    LegendMiniDot("إخفاء", TajweedRuleType.IKHFA.paperColor)
+                    LegendMiniDot("الحرف أزرق", Color(0xFF0F4FA8))
+                    LegendMiniDot("الحكم أحمر", Color(0xFFB91C1C))
                 }
             }
 
             Box(
                 modifier = Modifier
-                    .width(136.dp)
+                    .width(if (isCompact) 104.dp else 120.dp)
                     .fillMaxHeight()
             ) {
                 Image(
@@ -965,45 +1053,43 @@ private fun HeroTajweedMushafCard(
                         .background(
                             Brush.horizontalGradient(
                                 0.0f to Color.Transparent,
-                                0.62f to Color.Transparent,
+                                0.58f to Color.Transparent,
                                 1.0f to CreamCard
                             )
                         )
                 )
-                // Inner bottom-right corner seal (BottomStart in RTL)
                 Surface(
                     shape = CircleShape,
                     color = CreamCard,
-                    shadowElevation = 3.dp,
+                    shadowElevation = 2.dp,
                     border = BorderStroke(1.dp, BorderBeige),
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(bottom = 8.dp, start = 6.dp)
-                        .size(54.dp)
+                        .padding(bottom = 6.dp, start = 4.dp)
+                        .size(if (isCompact) 40.dp else 46.dp)
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(4.dp)
+                        modifier = Modifier.padding(2.dp)
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            listOf(Color(0xFF1D4B8F), Color(0xFF0A6457), Color(0xFFC81E1E)).forEach { c ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            listOf(Color(0xFF0F4FA8), Color(0xFFB91C1C)).forEach { c ->
                                 Box(
                                     modifier = Modifier
-                                        .size(6.dp)
+                                        .size(5.dp)
                                         .clip(CircleShape)
                                         .background(c)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "أحكام\nالتجويد",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = CairoFontFamily,
-                                fontSize = 8.5.sp,
+                                fontSize = if (isCompact) 7.sp else 7.8.sp,
                                 fontWeight = FontWeight.Bold,
-                                lineHeight = 10.sp
+                                lineHeight = 8.5.sp
                             ),
                             color = EmeraldDeep,
                             textAlign = TextAlign.Center
@@ -1017,77 +1103,90 @@ private fun HeroTajweedMushafCard(
 
 @Composable
 private fun HeroUthmaniMushafCard(
+    isCompact: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = CreamSand,
         border = BorderStroke(1.dp, GoldMain.copy(alpha = 0.55f)),
-        shadowElevation = 4.dp,
+        shadowElevation = 3.dp,
         modifier = modifier
-            .heightIn(min = 152.dp)
             .clickable(onClick = onClick)
             .testTag("hero_card_uthmani_mushaf")
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .background(Brush.horizontalGradient(listOf(Color(0xFFF0E1C2), Color(0xFFF9F1E2))))
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
+                modifier = Modifier.fillMaxSize()
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 4.dp, Alignment.CenterVertically),
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 14.dp)
+                        .padding(
+                            start = if (isCompact) 11.dp else 13.dp,
+                            end = 4.dp,
+                            top = if (isCompact) 5.dp else 7.dp,
+                            bottom = if (isCompact) 5.dp else 7.dp
+                        )
                 ) {
                     Text(
                         text = "قسم المصحف العثماني",
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = CairoFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
+                            fontSize = if (isCompact) 14.5.sp else 16.sp
                         ),
-                        color = Color(0xFF3E2D12)
+                        color = Color(0xFF3E2D12),
+                        maxLines = 1
                     )
                     Text(
                         text = "المصحف بالرسم العثماني الأصيل كما في مصاحف المدينة",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = CairoFontFamily,
-                            fontSize = 11.4.sp,
-                            lineHeight = 15.5.sp
+                            fontSize = if (isCompact) 9.8.sp else 10.6.sp,
+                            lineHeight = if (isCompact) 12.5.sp else 14.sp
                         ),
-                        color = Color(0xFF5D4B2F)
+                        color = Color(0xFF5D4B2F),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(1.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = Color(0xFF7D5A1C),
-                        shadowElevation = 2.dp
+                        shadowElevation = 1.dp
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier.padding(
+                                start = if (isCompact) 10.dp else 12.dp,
+                                end = 4.dp,
+                                top = if (isCompact) 2.dp else 3.dp,
+                                bottom = if (isCompact) 2.dp else 3.dp
+                            )
                         ) {
                             Text(
                                 text = "تصفح المصحف",
-                                style = MaterialTheme.typography.labelMedium.copy(
+                                style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = CairoFontFamily,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (isCompact) 10.sp else 11.sp
                                 ),
-                                color = Color(0xFFFFF8E8)
+                                color = Color(0xFFFFF8E8),
+                                maxLines = 1
                             )
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(if (isCompact) 18.dp else 20.dp)
                                     .clip(CircleShape)
                                     .background(GoldLight)
                             ) {
@@ -1095,7 +1194,7 @@ private fun HeroUthmaniMushafCard(
                                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                                     contentDescription = null,
                                     tint = Color(0xFF3E2D12),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                             }
                         }
@@ -1104,7 +1203,7 @@ private fun HeroUthmaniMushafCard(
 
                 Box(
                     modifier = Modifier
-                        .width(136.dp)
+                        .width(if (isCompact) 104.dp else 120.dp)
                         .fillMaxHeight()
                 ) {
                     Image(
@@ -1119,21 +1218,20 @@ private fun HeroUthmaniMushafCard(
                             .background(
                                 Brush.horizontalGradient(
                                     0.0f to Color.Transparent,
-                                    0.62f to Color.Transparent,
+                                    0.58f to Color.Transparent,
                                     1.0f to Color(0xFFF0E1C2)
                                 )
                             )
                     )
-                    // Inner bottom-right gold seal (BottomStart in RTL)
                     Surface(
                         shape = CircleShape,
                         color = Color(0xFFFBF3E2),
-                        shadowElevation = 3.dp,
-                        border = BorderStroke(1.2.dp, GoldMain),
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(1.dp, GoldMain),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(bottom = 8.dp, start = 6.dp)
-                            .size(54.dp)
+                            .padding(bottom = 6.dp, start = 4.dp)
+                            .size(if (isCompact) 40.dp else 46.dp)
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1144,15 +1242,15 @@ private fun HeroUthmaniMushafCard(
                                 imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                                 contentDescription = null,
                                 tint = GoldDeep,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(if (isCompact) 11.dp else 12.dp)
                             )
                             Text(
                                 text = "الخط\nالعثماني",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = AmiriFontFamily,
-                                    fontSize = 8.5.sp,
+                                    fontSize = if (isCompact) 7.sp else 7.8.sp,
                                     fontWeight = FontWeight.Bold,
-                                    lineHeight = 10.sp
+                                    lineHeight = 8.5.sp
                                 ),
                                 color = Color(0xFF4A3516),
                                 textAlign = TextAlign.Center
@@ -1181,10 +1279,11 @@ private fun LegendMiniDot(label: String, color: Color) {
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = CairoFontFamily,
-                fontSize = 10.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold
             ),
-            color = InkDark
+            color = InkDark,
+            maxLines = 1
         )
     }
 }
@@ -1194,32 +1293,34 @@ private fun QuickActionCircle(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     bgColor: Color,
+    circleSize: androidx.compose.ui.unit.Dp,
+    isCompact: Boolean,
     onClick: () -> Unit,
     testTag: String
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isCompact) 2.dp else 3.dp),
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
             .testTag(testTag)
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(46.dp)
+                .size(circleSize)
                 .clip(CircleShape)
                 .background(bgColor)
-                .border(1.4.dp, GoldLight.copy(alpha = 0.55f), CircleShape)
+                .border(1.2.dp, GoldLight.copy(alpha = 0.55f), CircleShape)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 tint = Color(0xFFFFF8E8),
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(if (isCompact) 18.dp else 20.dp)
             )
         }
         Text(
@@ -1227,9 +1328,10 @@ private fun QuickActionCircle(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = CairoFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp
+                fontSize = if (isCompact) 10.sp else 10.8.sp
             ),
-            color = InkDark
+            color = InkDark,
+            maxLines = 1
         )
     }
 }
