@@ -1,7 +1,9 @@
 package com.example.data
 
+import android.content.Context
 import android.util.Log
 import com.example.data.local.AyahEntity
+import com.example.data.local.OfflineQuranAssets
 import com.example.data.local.QuranDao
 import com.example.data.local.QuranSeedData
 import com.example.data.local.RecitationReportEntity
@@ -31,7 +33,8 @@ private const val TAG = "QuranRepository"
 class QuranRepository(
     private val quranDao: QuranDao,
     private val reportDao: ReportDao,
-    private val apiService: AlQuranApiService
+    private val apiService: AlQuranApiService,
+    private val appContext: Context? = null
 ) {
     val allSurahs: Flow<List<SurahInfo>> = quranDao.observeAllSurahs().map { entities ->
         entities.map {
@@ -105,6 +108,12 @@ class QuranRepository(
 
     suspend fun getAyahsForSurah(surahNumber: Int): Result<List<AyahInfo>> = withContext(Dispatchers.IO) {
         ensureSeeded()
+        appContext?.let { ctx ->
+            val offline = OfflineQuranAssets.getUthmaniSurah(ctx, surahNumber)
+            if (offline.isNotEmpty()) {
+                return@withContext Result.success(offline)
+            }
+        }
         val cached = quranDao.getAyahsForSurah(surahNumber)
         if (cached.isNotEmpty()) {
             return@withContext Result.success(
@@ -135,6 +144,12 @@ class QuranRepository(
     suspend fun getTajweedAyahsForSurah(surahNumber: Int): Result<List<ParsedTajweedAyah>> =
         withContext(Dispatchers.IO) {
             ensureSeeded()
+            appContext?.let { ctx ->
+                val offline = OfflineQuranAssets.getTajweedSurah(ctx, surahNumber)
+                if (offline.isNotEmpty()) {
+                    return@withContext Result.success(offline)
+                }
+            }
             val cached = quranDao.getTajweedAyahsForSurah(surahNumber)
             if (cached.isNotEmpty()) {
                 return@withContext Result.success(
@@ -195,6 +210,13 @@ class QuranRepository(
     suspend fun getTafsirMuyassarForSurah(surahNumber: Int): Map<Int, String> =
         withContext(Dispatchers.IO) {
             tafsirCache[surahNumber]?.let { return@withContext it }
+            appContext?.let { ctx ->
+                val offline = OfflineQuranAssets.getTafsirMuyassarSurah(ctx, surahNumber)
+                if (offline.isNotEmpty()) {
+                    tafsirCache[surahNumber] = offline
+                    return@withContext offline
+                }
+            }
             try {
                 val response = apiService.getSurahMuyassar(surahNumber)
                 val map = response.data.ayahs.associate { it.numberInSurah to it.text.trim() }

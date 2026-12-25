@@ -68,7 +68,8 @@ class SmartSheikhViewModel(application: Application) : AndroidViewModel(applicat
     private val repository = QuranRepository(
         quranDao = database.quranDao(),
         reportDao = database.reportDao(),
-        apiService = AlQuranApiService.create()
+        apiService = AlQuranApiService.create(),
+        appContext = application
     )
     private val preferencesRepo = PreferencesRepository(application)
     private val aiEngine = TajweedAiEngine()

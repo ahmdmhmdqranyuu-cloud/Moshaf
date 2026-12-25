@@ -193,7 +193,7 @@ enum class TajweedRuleType(
             'a' -> IDGHAM_WITH_GHUNNAH
             'u' -> IDGHAM_WITHOUT_GHUNNAH
             'w' -> IDGHAM_SHAFAWI
-            'd' -> IDGHAM_MUTAJANISAYN
+            'd', 'b' -> IDGHAM_MUTAJANISAYN
             'f' -> IKHFA
             'c' -> IKHFA_SHAFAWI
             'i' -> IQLAB
@@ -320,19 +320,19 @@ private fun shortPrintedLabel(rule: TajweedRuleType): String = when (rule) {
 }
 
 private fun printedPaperColor(rule: TajweedRuleType): Color = when (rule) {
-    TajweedRuleType.QALQALAH -> Color(0xFF0E7467)
+    TajweedRuleType.QALQALAH -> Color(0xFF0A6457)
     TajweedRuleType.IDGHAM_WITH_GHUNNAH,
     TajweedRuleType.IDGHAM_WITHOUT_GHUNNAH,
     TajweedRuleType.IDGHAM_SHAFAWI,
-    TajweedRuleType.IDGHAM_MUTAJANISAYN -> Color(0xFF8C5327)
+    TajweedRuleType.IDGHAM_MUTAJANISAYN -> Color(0xFF7A3E10)
     TajweedRuleType.IKHFA,
-    TajweedRuleType.IKHFA_SHAFAWI -> Color(0xFF285E9B)
-    TajweedRuleType.IQLAB -> Color(0xFF0077A8)
-    TajweedRuleType.GHUNNAH -> Color(0xFF9C2C6E)
+    TajweedRuleType.IKHFA_SHAFAWI -> Color(0xFF1D4B8F)
+    TajweedRuleType.IQLAB -> Color(0xFF005E8A)
+    TajweedRuleType.GHUNNAH -> Color(0xFF841958)
     TajweedRuleType.MADD_NORMAL,
     TajweedRuleType.MADD_PERMISSIBLE,
     TajweedRuleType.MADD_OBLIGATORY,
-    TajweedRuleType.MADD_LAZIM -> Color(0xFF1A589E)
+    TajweedRuleType.MADD_LAZIM -> Color(0xFF11408A)
     else -> rule.paperColor
 }
 

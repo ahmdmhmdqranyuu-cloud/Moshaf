@@ -359,19 +359,6 @@ fun LiveCoachScreen(
                         },
                         testTag = "reset_session_button"
                     )
-                    GlassCircleIconButton(
-                        onClick = onSignOut,
-                        contentDescription = stringResource(R.string.action_change_name),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = stringResource(R.string.action_change_name),
-                                tint = WarmIvory.copy(alpha = 0.78f),
-                                modifier = Modifier.size(19.dp)
-                            )
-                        },
-                        testTag = "sign_out_button"
-                    )
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

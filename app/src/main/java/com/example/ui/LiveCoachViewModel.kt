@@ -151,7 +151,8 @@ class LiveCoachViewModel(
     private val repository = QuranRepository(
         quranDao = database.quranDao(),
         reportDao = database.reportDao(),
-        apiService = AlQuranApiService.create()
+        apiService = AlQuranApiService.create(),
+        appContext = appContext
     )
     private val preferencesRepository = PreferencesRepository(appContext)
     private val qariAudioPlayer = QariAudioPlayer()

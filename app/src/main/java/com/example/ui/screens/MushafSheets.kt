@@ -75,6 +75,7 @@ import com.example.ui.MushafUiState
 import com.example.ui.components.toArabicIndicDigits
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.AmiriQuranFontFamily
+import com.example.ui.theme.IbmPlexArabicFontFamily
 
 private val MsBg = Color(0xFFF7EFE0)
 private val MsCard = Color(0xFFFFFCF3)
@@ -218,7 +219,10 @@ fun TajweedAyahDetailSheet(
                                         )
                                         Text(
                                             text = span.rule.arabicName,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontFamily = IbmPlexArabicFontFamily,
+                                                fontWeight = FontWeight.Bold
+                                            ),
                                             color = accent
                                         )
                                     }
@@ -228,7 +232,10 @@ fun TajweedAyahDetailSheet(
                                     ) {
                                         Text(
                                             text = span.rule.countHint,
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = IbmPlexArabicFontFamily,
+                                                fontWeight = FontWeight.Medium
+                                            ),
                                             color = MsIvory,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
@@ -244,8 +251,12 @@ fun TajweedAyahDetailSheet(
                                 )
                                 Text(
                                     text = span.rule.explanationArabic,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MsIvory.copy(alpha = 0.84f)
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = IbmPlexArabicFontFamily,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 19.sp
+                                    ),
+                                    color = MsIvory.copy(alpha = 0.86f)
                                 )
                             }
                         }
@@ -316,20 +327,29 @@ fun TajweedLegendSheet(
                                 ) {
                                     Text(
                                         text = rule.arabicName,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = IbmPlexArabicFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         color = swatchColor
                                     )
                                     Text(
                                         text = rule.countHint,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = IbmPlexArabicFontFamily
+                                        ),
                                         color = MsGold.copy(alpha = 0.9f)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = rule.explanationArabic,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MsIvory.copy(alpha = 0.85f)
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = IbmPlexArabicFontFamily,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 19.sp
+                                    ),
+                                    color = MsIvory.copy(alpha = 0.86f)
                                 )
                             }
                         }

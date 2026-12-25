@@ -52,6 +52,7 @@ data class MushafUiState(
     val lastMushafSurah: Int = 1,
     val lastMushafAyah: Int = 1,
     val jumpToAyahEvent: Int? = null,
+    val jumpToLastPageEvent: Boolean = false,
     val selectedAyahForSheet: ParsedTajweedAyah? = null
 )
 
@@ -61,7 +62,8 @@ class MushafViewModel(appContext: Context) : ViewModel() {
     private val repository = QuranRepository(
         quranDao = database.quranDao(),
         reportDao = database.reportDao(),
-        apiService = AlQuranApiService.create()
+        apiService = AlQuranApiService.create(),
+        appContext = appContext
     )
     private val preferencesRepository = PreferencesRepository(appContext)
     private val qariAudioPlayer = QariAudioPlayer()
@@ -187,6 +189,10 @@ class MushafViewModel(appContext: Context) : ViewModel() {
         _uiState.update { it.copy(jumpToAyahEvent = null) }
     }
 
+    fun consumeJumpToLastPageEvent() {
+        _uiState.update { it.copy(jumpToLastPageEvent = false) }
+    }
+
     fun jumpToAyah(ayahNumber: Int) {
         val clamped = ayahNumber.coerceIn(1, _uiState.value.selectedSurahAyahCount.coerceAtLeast(1))
         _uiState.update { it.copy(jumpToAyahEvent = clamped) }
@@ -194,22 +200,27 @@ class MushafViewModel(appContext: Context) : ViewModel() {
     }
 
     fun selectSurah(surah: SurahInfo, jumpAyah: Int = 1) {
-        loadSurah(surah.number, jumpAyah)
+        loadSurah(surah.number, jumpAyah, jumpToLastPage = false)
     }
 
-    fun goToAdjacentSurah(delta: Int) {
+    fun goToAdjacentSurah(delta: Int, jumpToLastPage: Boolean = false) {
         val current = _uiState.value.selectedSurahNumber
         val next = (current + delta).coerceIn(1, 114)
         if (next != current) {
-            loadSurah(next, 1)
+            loadSurah(next, 1, jumpToLastPage = jumpToLastPage)
         }
     }
 
     fun retryCurrentSurah() {
-        loadSurah(_uiState.value.selectedSurahNumber, 1)
+        loadSurah(_uiState.value.selectedSurahNumber, 1, jumpToLastPage = false)
     }
 
-    fun loadSurah(surahNumber: Int, jumpAyah: Int = 1) {
+    fun loadSurah(
+        surahNumber: Int,
+        jumpAyah: Int = 1,
+        jumpToLastPage: Boolean = false,
+        initialFilter: TajweedFilterGroup = TajweedFilterGroup.ALL
+    ) {
         val targetNum = surahNumber.coerceIn(1, 114)
         stopAudio()
         val meta = _uiState.value.allSurahs.firstOrNull { it.number == targetNum }
@@ -224,8 +235,9 @@ class MushafViewModel(appContext: Context) : ViewModel() {
                 isLoading = true,
                 errorMessage = null,
                 isOfflineFallback = false,
-                selectedFilter = TajweedFilterGroup.ALL,
-                jumpToAyahEvent = if (jumpAyah > 1) jumpAyah else null
+                selectedFilter = initialFilter,
+                jumpToAyahEvent = if (jumpAyah > 1) jumpAyah else null,
+                jumpToLastPageEvent = jumpToLastPage
             )
         }
         viewModelScope.launch {

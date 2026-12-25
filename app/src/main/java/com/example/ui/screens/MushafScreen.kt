@@ -74,10 +74,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.absoluteValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -143,7 +145,7 @@ fun MushafScreen(
     onToggleInlineLabels: () -> Unit,
     onTogglePaperTheme: () -> Unit,
     onSelectSurah: (SurahInfo, Int) -> Unit,
-    onAdjacentSurah: (Int) -> Unit,
+    onAdjacentSurah: (Int, Boolean) -> Unit,
     onRetry: () -> Unit,
     onPlayAyah: (Int) -> Unit,
     onToggleContinuousSurah: () -> Unit,
@@ -154,11 +156,12 @@ fun MushafScreen(
     onOpenAyahDetails: (ParsedTajweedAyah) -> Unit,
     onDismissAyahDetails: () -> Unit,
     onConsumeJumpEvent: () -> Unit,
+    onConsumeJumpToLastPageEvent: () -> Unit,
     onPracticeInLiveCoach: (SurahInfo) -> Unit,
+    onOpenTajweedGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var showPickerSheet by remember { mutableStateOf(false) }
     var pickerInitialTab by remember { mutableIntStateOf(0) }
     var showLegendSheet by remember { mutableStateOf(false) }
@@ -179,10 +182,10 @@ fun MushafScreen(
 
     // Paginate into real continuous Mushaf pages (صحف / صفحات متصلة)
     val tajweedPages = remember(uiState.tajweedAyahs) {
-        paginateMushafItems(uiState.tajweedAyahs, maxCharsPerPage = 420, maxAyahsPerPage = 10) { it.plainText }
+        paginateMushafItems(uiState.tajweedAyahs, maxCharsPerPage = 440, maxAyahsPerPage = 12) { it.plainText }
     }
     val uthmaniPages = remember(uiState.uthmaniAyahs) {
-        paginateMushafItems(uiState.uthmaniAyahs, maxCharsPerPage = 560, maxAyahsPerPage = 12) { it.textUthmani }
+        paginateMushafItems(uiState.uthmaniAyahs, maxCharsPerPage = 540, maxAyahsPerPage = 12) { it.textUthmani }
     }
     val pageCount = if (uiState.edition == MushafEdition.TAJWEED) {
         tajweedPages.size.coerceAtLeast(1)
@@ -190,12 +193,59 @@ fun MushafScreen(
         uthmaniPages.size.coerceAtLeast(1)
     }
 
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
-
-    // Reset page when switching Surah
-    LaunchedEffect(uiState.selectedSurahNumber) {
-        pagerState.scrollToPage(0)
+    // Seamless cross-Surah swipe paging (swipe right/left even on 1-page Surahs like Al-Fatihah!)
+    val hasPrevSurah = uiState.selectedSurahNumber > 1
+    val hasNextSurah = uiState.selectedSurahNumber < 114
+    val prevOffset = if (hasPrevSurah) 1 else 0
+    val totalPagerCount = prevOffset + pageCount + (if (hasNextSurah) 1 else 0)
+    val prevSurahMeta = remember(uiState.allSurahs, uiState.selectedSurahNumber) {
+        uiState.allSurahs.firstOrNull { it.number == uiState.selectedSurahNumber - 1 }
     }
+    val nextSurahMeta = remember(uiState.allSurahs, uiState.selectedSurahNumber) {
+        uiState.allSurahs.firstOrNull { it.number == uiState.selectedSurahNumber + 1 }
+    }
+
+    val pagerState = rememberPagerState(
+        initialPage = prevOffset.coerceIn(0, (totalPagerCount - 1).coerceAtLeast(0)),
+        pageCount = { totalPagerCount }
+    )
+    var isPagerAligned by remember(uiState.selectedSurahNumber, uiState.isLoading, uiState.edition, pageCount) {
+        mutableStateOf(false)
+    }
+    var surahSwitchDispatched by remember(uiState.selectedSurahNumber, uiState.isLoading) { mutableStateOf(false) }
+
+    // Align pager to page 1 (or last page when swiping backward from next Surah)
+    LaunchedEffect(uiState.selectedSurahNumber, uiState.isLoading, uiState.edition, pageCount, uiState.jumpToLastPageEvent) {
+        if (!uiState.isLoading) {
+            val target = if (uiState.jumpToLastPageEvent) {
+                (prevOffset + pageCount - 1).coerceIn(0, totalPagerCount - 1)
+            } else {
+                prevOffset.coerceIn(0, totalPagerCount - 1)
+            }
+            if (pagerState.currentPage != target) {
+                pagerState.scrollToPage(target)
+            }
+            if (uiState.jumpToLastPageEvent) {
+                onConsumeJumpToLastPageEvent()
+            }
+            isPagerAligned = true
+        }
+    }
+
+    // Trigger adjacent Surah when user drags & settles onto a cross-Surah edge page
+    LaunchedEffect(pagerState.settledPage, isPagerAligned, uiState.selectedSurahNumber, uiState.isLoading, pageCount) {
+        if (!isPagerAligned || uiState.isLoading || surahSwitchDispatched) return@LaunchedEffect
+        val settled = pagerState.settledPage
+        if (hasPrevSurah && settled == 0) {
+            surahSwitchDispatched = true
+            onAdjacentSurah(-1, true)
+        } else if (hasNextSurah && settled == prevOffset + pageCount) {
+            surahSwitchDispatched = true
+            onAdjacentSurah(+1, false)
+        }
+    }
+
+    val currentContentPage = (pagerState.currentPage - prevOffset).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
 
     // Jump to page containing target ayah
     LaunchedEffect(uiState.jumpToAyahEvent, tajweedPages.size, uthmaniPages.size) {
@@ -206,7 +256,7 @@ fun MushafScreen(
             uthmaniPages.indexOfFirst { p -> p.items.any { it.numberInSurah == targetAyah } }
         }
         if (targetPage >= 0 && targetPage < pageCount) {
-            pagerState.animateScrollToPage(targetPage)
+            pagerState.animateScrollToPage(prevOffset + targetPage)
             selectedAyahNumber = targetAyah
             onConsumeJumpEvent()
         }
@@ -220,8 +270,9 @@ fun MushafScreen(
         } else {
             uthmaniPages.indexOfFirst { p -> p.items.any { it.globalNumber == global } }
         }
-        if (targetPage >= 0 && targetPage < pageCount && targetPage != pagerState.currentPage) {
-            pagerState.animateScrollToPage(targetPage)
+        val pagerTarget = prevOffset + targetPage
+        if (targetPage >= 0 && targetPage < pageCount && pagerTarget != pagerState.currentPage) {
+            pagerState.animateScrollToPage(pagerTarget)
         }
     }
 
@@ -262,7 +313,7 @@ fun MushafScreen(
                             borderColor = borderColor,
                             bgColor = cardColor,
                             contentDescription = stringResource(R.string.mushaf_legend_title),
-                            onClick = { showLegendSheet = true },
+                            onClick = onOpenTajweedGuide,
                             testTag = "mushaf_legend_button"
                         )
                         MushafSmallIconButton(
@@ -276,67 +327,35 @@ fun MushafScreen(
                         )
                     }
 
-                    // Centered Surah Selector Pill
+                    // Centered Surah Selector Pill (arrow-free; swipe page to flip across Surahs)
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = cardColor,
                         border = BorderStroke(1.dp, accentGold.copy(alpha = 0.6f)),
-                        modifier = Modifier.testTag("mushaf_surah_header_pill")
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable {
+                                pickerInitialTab = 0
+                                showPickerSheet = true
+                            }
+                            .testTag("mushaf_surah_header_pill")
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .clickable(enabled = uiState.selectedSurahNumber > 1) { onAdjacentSurah(-1) }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.NavigateBefore,
-                                    contentDescription = "السورة السابقة",
-                                    tint = if (uiState.selectedSurahNumber > 1) accentGold else inkMuted.copy(alpha = 0.35f),
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clickable {
-                                        pickerInitialTab = 0
-                                        showPickerSheet = true
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 5.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, tint = accentGold, modifier = Modifier.size(15.dp))
-                                Text(
-                                    text = "سورة ${uiState.selectedSurahNameArabic}",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontFamily = AmiriFontFamily,
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = inkPrimary,
-                                    maxLines = 1
-                                )
-                            }
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .clickable(enabled = uiState.selectedSurahNumber < 114) { onAdjacentSurah(+1) }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
-                                    contentDescription = "السورة التالية",
-                                    tint = if (uiState.selectedSurahNumber < 114) accentGold else inkMuted.copy(alpha = 0.35f),
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, tint = accentGold, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "سورة ${uiState.selectedSurahNameArabic}",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = AmiriFontFamily,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = inkPrimary,
+                                maxLines = 1
+                            )
                         }
                     }
 
@@ -524,15 +543,70 @@ fun MushafScreen(
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             HorizontalPager(
                                 state = pagerState,
+                                beyondViewportPageCount = 1,
+                                pageSpacing = 12.dp,
+                                userScrollEnabled = true,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .testTag("mushaf_pages_pager")
-                            ) { pageIdx ->
+                            ) { pagerIdx ->
+                                val isPrevSentinel = hasPrevSurah && pagerIdx == 0
+                                val isNextSentinel = hasNextSurah && pagerIdx == prevOffset + pageCount
+                                val pageOffset = pagerState.getOffsetDistanceInPages(pagerIdx).absoluteValue.coerceIn(0f, 1f)
+
+                                if (isPrevSentinel || isNextSentinel) {
+                                    val targetMeta = if (isPrevSentinel) prevSurahMeta else nextSurahMeta
+                                    val cleanName = targetMeta?.nameArabic
+                                        ?.removePrefix("سُورَةُ ")?.removePrefix("سورة ")?.trim()
+                                        ?: if (isPrevSentinel) "السورة السابقة" else "السورة التالية"
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(24.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = if (isCream) Color(0xFFDDEDF6) else Color(0xFF102430),
+                                            border = BorderStroke(1.5.dp, accentGold.copy(alpha = 0.7f))
+                                        ) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.padding(horizontal = 28.dp, vertical = 22.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (isPrevSentinel) "السورة السابقة" else "السورة التالية",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = accentGold
+                                                )
+                                                Text(
+                                                    text = "سُورَةُ $cleanName",
+                                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                                        fontFamily = AmiriFontFamily,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 26.sp
+                                                    ),
+                                                    color = inkPrimary
+                                                )
+                                            }
+                                        }
+                                    }
+                                    return@HorizontalPager
+                                }
+
+                                val pageIdx = (pagerIdx - prevOffset).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
                                 val isFirstPage = pageIdx == 0
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .graphicsLayer {
+                                            val scale = 1f - (pageOffset * 0.04f)
+                                            scaleX = scale
+                                            scaleY = scale
+                                            alpha = 1f - (pageOffset * 0.22f)
+                                        }
                                         .verticalScroll(rememberScrollState())
                                         .padding(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
@@ -664,8 +738,9 @@ fun MushafScreen(
                                                     style = MaterialTheme.typography.headlineSmall.copy(
                                                         fontFamily = AmiriQuranFontFamily,
                                                         fontSize = uiState.fontSizeSp.sp,
-                                                        lineHeight = (uiState.fontSizeSp * 2.1f).sp,
-                                                        textAlign = TextAlign.Justify
+                                                        lineHeight = (uiState.fontSizeSp * 2.05f).sp,
+                                                        textAlign = TextAlign.Start,
+                                                        letterSpacing = 0.sp
                                                     ),
                                                     onClick = { offset ->
                                                         val tag = pageAnnotated.getStringAnnotations("AYAH", offset, offset).firstOrNull()
@@ -777,32 +852,21 @@ fun MushafScreen(
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 10.dp, vertical = 7.dp)
                 ) {
-                    if (pageCount > 1) {
-                        MushafDockChip(
-                            label = "السابقة",
-                            icon = Icons.AutoMirrored.Rounded.NavigateBefore,
-                            tint = accentGold,
-                            textColor = inkPrimary,
-                            bgColor = cardColor,
-                            onClick = {
-                                if (pagerState.currentPage > 0) {
-                                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                                }
-                            },
-                            testTag = "mushaf_prev_page"
-                        )
-                        MushafDockChip(
-                            label = "التالية",
-                            icon = Icons.AutoMirrored.Rounded.NavigateNext,
-                            tint = accentGold,
-                            textColor = inkPrimary,
-                            bgColor = cardColor,
-                            onClick = {
-                                if (pagerState.currentPage < pageCount - 1) {
-                                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                                }
-                            },
-                            testTag = "mushaf_next_page"
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = accentGold.copy(alpha = if (isCream) 0.14f else 0.20f),
+                        border = BorderStroke(1.dp, accentGold.copy(alpha = 0.55f)),
+                        modifier = Modifier.testTag("mushaf_page_indicator")
+                    ) {
+                        Text(
+                            text = "صفحة ${(currentContentPage + 1).toArabicIndicDigits()} / ${pageCount.toArabicIndicDigits()}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = AmiriFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            ),
+                            color = accentGold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
                     MushafDockChip(
@@ -898,7 +962,7 @@ private fun buildContinuousUthmaniPage(
         addStyle(SpanStyle(color = inkPrimary, background = bg), start, length)
 
         val markerStart = length
-        append(" \u06DD${ayah.numberInSurah.toArabicIndicDigits()}")
+        append("\u00A0\u06DD${ayah.numberInSurah.toArabicIndicDigits()}")
         addStyle(
             SpanStyle(color = accentGold, fontSize = 18.sp, fontWeight = FontWeight.Bold, background = bg),
             markerStart,
@@ -913,7 +977,7 @@ private fun buildContinuousUthmaniPage(
         )
 
         if (idx < ayahs.lastIndex) {
-            append("  ")
+            append(" ")
         }
     }
 }
